@@ -12,7 +12,7 @@ import { convertToBought } from '@/lib/supabase/wishlist'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 
-const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 type InputMode = 'link' | 'photo'
 

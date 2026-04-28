@@ -8,7 +8,7 @@ import { formatDate, daysAgo } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { WashState } from '@/types'
 
-const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 const WASH_OPTIONS: { value: WashState; label: string; icon: string }[] = [
   { value: 'clean', label: 'Clean', icon: '✓' },

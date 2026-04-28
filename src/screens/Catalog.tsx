@@ -6,7 +6,7 @@ import ItemCard from '@/components/ui/ItemCard'
 import Skeleton from '@/components/ui/Skeleton'
 import type { Category } from '@/types'
 
-const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 const CATS: Array<{ value: Category | 'all'; label: string }> = [
   { value: 'all', label: 'All' },

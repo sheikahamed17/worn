@@ -9,7 +9,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import { daysAgo, formatDate } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
-const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 export default function OutfitDetail() {
   const { id } = useParams<{ id: string }>()
@@ -76,7 +76,7 @@ export default function OutfitDetail() {
           </svg>
         </button>
         <h1 className="font-display font-light text-[22px] text-text1 tracking-[-0.01em]">{outfit.name}</h1>
-        <button onClick={() => navigate(`/outfits/${id}/edit`)} className="font-body font-medium text-[14px] text-accent">Edit</button>
+        <div className="w-10" />
       </div>
 
       {/* Outfit hero — 3 item cards */}

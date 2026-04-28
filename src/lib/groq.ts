@@ -108,7 +108,7 @@ export async function analyzeCompatibility(
   candidate: Partial<Item>,
   userItems: Item[]
 ): Promise<AdvisorAnalysis | null> {
-  const itemLines = userItems
+  const itemLines = userItems.slice(0, 25)
     .map((i) => `ID:${i.id} | ${i.name} | ${i.brand ?? ''} | ${i.category} | colors:${i.color.join(',')} | occasions:${i.occasion_tags.join(',')}`)
     .join('\n')
 

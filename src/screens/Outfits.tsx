@@ -4,7 +4,7 @@ import { useOutfits } from '@/hooks/useOutfits'
 import Skeleton from '@/components/ui/Skeleton'
 import { daysAgo } from '@/lib/utils'
 
-const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 export default function Outfits() {
   const navigate = useNavigate()
