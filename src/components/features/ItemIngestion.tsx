@@ -22,7 +22,6 @@ export default function ItemIngestion({ onSuccess }: Props) {
   const [url, setUrl] = useState('')
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [preview, setPreview] = useState<Partial<Item> | null>(null)
-  const [_confirmed] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const userId = useAppStore((s) => s.user?.id ?? '')
   const createItem = useCreateItem()
@@ -31,11 +30,12 @@ export default function ItemIngestion({ onSuccess }: Props) {
     if (!url.trim()) return
     setIsAnalyzing(true)
     try {
-      const text = await scrapeUrl(url)
+      const { text, imageUrl } = await scrapeUrl(url)
       if (!text) { toast.error("Couldn't read that page — try the Manual tab"); return }
       const data = await enrichFromText(text)
       if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
-      setPreview({ ...data, source_url: url })
+      // Use scraped image URL if AI didn't find one
+      setPreview({ ...data, source_url: url, image_url: data.image_url || imageUrl || undefined })
     } finally {
       setIsAnalyzing(false)
     }
@@ -74,6 +74,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
         pattern: preview.pattern,
         material: preview.material,
         fit: preview.fit,
+        size: preview.size,
         category: preview.category,
         style_tags: preview.style_tags ?? [],
         season: preview.season ?? [],
@@ -166,13 +167,22 @@ export default function ItemIngestion({ onSuccess }: Props) {
               placeholder="Item name *"
               className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
             />
-            <input
-              type="text"
-              value={preview?.brand ?? ''}
-              onChange={(e) => setPreview((p) => ({ ...p, brand: e.target.value }))}
-              placeholder="Brand"
-              className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
-            />
+            <div className="flex gap-3">
+              <input
+                type="text"
+                value={preview?.brand ?? ''}
+                onChange={(e) => setPreview((p) => ({ ...p, brand: e.target.value }))}
+                placeholder="Brand"
+                className="flex-1 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+              />
+              <input
+                type="text"
+                value={preview?.size ?? ''}
+                onChange={(e) => setPreview((p) => ({ ...p, size: e.target.value }))}
+                placeholder="Size"
+                className="w-24 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+              />
+            </div>
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map((c) => (
                 <button
@@ -200,7 +210,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
 
         {/* RESULT CARD */}
         <AnimatePresence>
-          {preview && !_confirmed && (
+          {preview && (
             <motion.div
               className="bg-surface border border-border rounded-2xl overflow-hidden mb-4"
               initial={{ opacity: 0, y: 12 }}
@@ -210,23 +220,22 @@ export default function ItemIngestion({ onSuccess }: Props) {
               <div className="w-9 h-1 bg-border rounded-full mx-auto mt-3" />
               <div className="flex gap-3.5 p-4 items-start">
                 {preview.image_url ? (
-                  <img src={preview.image_url} alt={preview.name} className="w-[60px] h-[60px] rounded-lg object-cover flex-shrink-0" />
+                  <img src={preview.image_url} alt={preview.name} className="w-[60px] h-[60px] rounded-lg object-cover flex-shrink-0 border border-border" />
                 ) : (
-                  <div className="w-[60px] h-[60px] rounded-lg bg-surface2 flex-shrink-0" />
+                  <div className="w-[60px] h-[60px] rounded-lg bg-surface2 flex-shrink-0 border border-border" />
                 )}
-                <div>
-                  <p className="font-display font-light text-text1 text-[18px] mb-0.5">{preview.name}</p>
-                  <p className="font-body text-text2 text-[13px]">{preview.brand}</p>
-                  <span className="inline-flex items-center gap-1 mt-1.5 font-body text-[11px] text-success bg-success-bg border border-success-border rounded-full px-2 py-0.5">
-                    ★ 97% match confidence
-                  </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-display font-light text-text1 text-[18px] mb-0.5 truncate">{preview.name}</p>
+                  <p className="font-body text-text2 text-[13px]">{[preview.brand, preview.size].filter(Boolean).join(' · ')}</p>
                 </div>
               </div>
               <div className="border-t border-border">
                 {[
                   { label: 'Category', value: preview.category },
+                  { label: 'Size', value: preview.size },
                   { label: 'Color', value: preview.color?.join(', ') },
                   { label: 'Material', value: preview.material },
+                  { label: 'Fit', value: preview.fit },
                   { label: 'Style tags', tags: preview.style_tags },
                   { label: 'Occasion', tags: preview.occasion_tags },
                 ].filter((r) => r.value || r.tags?.length).map((row) => (
@@ -258,7 +267,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
                   onClick={() => setPreview(null)}
                   className="flex-1 h-11 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
                 >
-                  Edit details
+                  Discard
                 </motion.button>
               </div>
             </motion.div>

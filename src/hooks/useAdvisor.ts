@@ -32,8 +32,9 @@ export function useAdvisor() {
       let candidate: Partial<Item> | null = null
 
       if (input.url) {
-        const text = await scrapeUrl(input.url)
+        const { text, imageUrl } = await scrapeUrl(input.url)
         candidate = text ? await enrichFromText(text) : null
+        if (candidate && imageUrl && !candidate.image_url) candidate.image_url = imageUrl
       } else if (input.imageUrl) {
         candidate = await enrichFromPhoto(input.imageUrl)
       }

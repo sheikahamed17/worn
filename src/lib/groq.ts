@@ -44,6 +44,7 @@ Schema: {
   pattern: string | null,
   material: string | null,
   fit: string | null,
+  size: string | null,
   category: "tops" | "bottoms" | "footwear" | "outerwear" | "accessories",
   style_tags: string[],
   season: string[],

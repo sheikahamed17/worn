@@ -15,6 +15,7 @@ export interface Item {
   pattern?: string
   material?: string
   fit?: string
+  size?: string
   category: Category
   style_tags: string[]
   season: Season[]

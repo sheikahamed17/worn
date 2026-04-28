@@ -107,6 +107,12 @@ export default function ItemDetail() {
               {item.color[0]}
             </div>
           )}
+          {item.size && (
+            <>
+              <div className="w-[3px] h-[3px] rounded-full bg-border" />
+              <span className="font-body text-[13px] text-text2">Size {item.size}</span>
+            </>
+          )}
           {item.material && (
             <>
               <div className="w-[3px] h-[3px] rounded-full bg-border" />
