@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { useWeather } from '@/hooks/useWeather'
@@ -9,12 +9,14 @@ import { useLogWear } from '@/hooks/useOutfits'
 import OccasionFilter from '@/components/ui/OccasionFilter'
 import DailySuggestion from '@/components/features/DailySuggestion'
 import { daysAgo } from '@/lib/utils'
+import { signOut } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
 
 const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
 
 export default function Home() {
   const navigate = useNavigate()
+  const [showMenu, setShowMenu] = useState(false)
   const user = useAppStore((s) => s.user)
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const setActiveOccasion = useAppStore((s) => s.setActiveOccasion)
@@ -62,9 +64,12 @@ export default function Home() {
             </h1>
             <p className="font-body text-[13px] text-text2 mt-0.5">{dateStr}</p>
           </div>
-          <div className="w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0">
+          <button
+            onClick={() => setShowMenu(true)}
+            className="w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0"
+          >
             {firstName.charAt(0).toUpperCase()}
-          </div>
+          </button>
         </div>
         {weather && (
           <div className="inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2">
@@ -103,6 +108,36 @@ export default function Home() {
           </div>
         </>
       )}
+      {/* Profile sheet */}
+      <AnimatePresence>
+        {showMenu && (
+          <>
+            <motion.div
+              className="fixed inset-0 bg-black/50 z-40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowMenu(false)}
+            />
+            <motion.div
+              className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border rounded-t-2xl px-5 pb-10 pt-4"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            >
+              <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
+              <p className="font-body text-[13px] text-text2 mb-4">{user?.email}</p>
+              <button
+                onClick={async () => { setShowMenu(false); await signOut() }}
+                className="w-full h-12 bg-danger-bg border border-danger-border text-danger font-body font-medium text-[15px] rounded-xl"
+              >
+                Sign out
+              </button>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </motion.main>
   )
 }
