@@ -14,7 +14,9 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
 
     // Pull first image URL from full markdown BEFORE truncating
     const imgMatch = full.match(/!\[.*?\]\((https?:\/\/[^\s)]+)\)/)
-    const imageUrl = imgMatch?.[1] ?? null
+    // Fallback: raw Amazon CDN URLs (not wrapped in markdown syntax)
+    const amazonMatch = full.match(/https?:\/\/m\.media-amazon\.com\/images\/[A-Za-z0-9\-_\/+.%]+\.(?:jpg|jpeg|png|webp)/i)
+    const imageUrl = imgMatch?.[1] ?? amazonMatch?.[0] ?? null
 
     const h1 = full.indexOf('\n# ')
     const start = h1 > 0 ? h1 : 0

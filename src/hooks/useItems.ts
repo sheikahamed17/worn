@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getItems, getItem, createItem, updateItem, updateWashState, deleteItem } from '@/lib/supabase/items'
+import { getItems, getItem, createItem, updateItem, updateWashState, deleteItem, incrementWearCount } from '@/lib/supabase/items'
 import { useAppStore } from '@/store/useAppStore'
 import type { Item, WashState } from '@/types'
 
@@ -47,6 +47,18 @@ export function useUpdateWashState() {
   return useMutation({
     mutationFn: ({ id, state }: { id: string; state: WashState }) => updateWashState(id, state),
     onSuccess: (_r, { id }) => {
+      qc.invalidateQueries({ queryKey: ['items', userId] })
+      qc.invalidateQueries({ queryKey: ['item', id] })
+    },
+  })
+}
+
+export function useIncrementWearCount() {
+  const qc = useQueryClient()
+  const userId = useAppStore((s) => s.user?.id ?? '')
+  return useMutation({
+    mutationFn: (id: string) => incrementWearCount(id),
+    onSuccess: (_r, id) => {
       qc.invalidateQueries({ queryKey: ['items', userId] })
       qc.invalidateQueries({ queryKey: ['item', id] })
     },
