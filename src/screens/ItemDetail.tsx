@@ -1,10 +1,13 @@
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useItem, useUpdateWashState, useDeleteItem } from '@/hooks/useItems'
+import { useItem, useUpdateWashState, useDeleteItem, useUpdateItem } from '@/hooks/useItems'
 import { useOutfits } from '@/hooks/useOutfits'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import Skeleton from '@/components/ui/Skeleton'
-import { formatDate, daysAgo } from '@/lib/utils'
+import { formatDate, daysAgo, compressImage } from '@/lib/utils'
+import { supabase } from '@/lib/supabase/client'
+import { useAppStore } from '@/store/useAppStore'
 import toast from 'react-hot-toast'
 import type { WashState } from '@/types'
 
@@ -22,9 +25,32 @@ export default function ItemDetail() {
   const { data: item, isLoading } = useItem(id ?? '')
   const { data: allOutfits = [] } = useOutfits()
   const updateWashState = useUpdateWashState()
+  const updateItem = useUpdateItem()
   const deleteItem = useDeleteItem()
+  const userId = useAppStore((s) => s.user?.id ?? '')
+  const imgRef = useRef<HTMLInputElement>(null)
+  const [uploadingImg, setUploadingImg] = useState(false)
 
   const itemOutfits = allOutfits.filter((o) => o.item_ids.includes(id ?? ''))
+
+  async function handleImagePick(file: File) {
+    if (!id) return
+    setUploadingImg(true)
+    try {
+      const compressed = await compressImage(file)
+      const ext = compressed.name.split('.').pop() ?? 'jpg'
+      const path = `${userId}/${Date.now()}.${ext}`
+      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
+      if (error) { toast.error('Upload failed'); return }
+      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
+      await updateItem.mutateAsync({ id, data: { image_url: publicUrl } })
+      toast.success('Photo updated')
+    } catch {
+      toast.error('Failed to update photo')
+    } finally {
+      setUploadingImg(false)
+    }
+  }
 
   async function handleWashChange(state: string) {
     if (!id) return
@@ -69,12 +95,27 @@ export default function ItemDetail() {
 
   return (
     <motion.div className="relative pb-[72px] min-h-screen" {...PAGE}>
-      {/* Hero image */}
-      {item.image_url ? (
-        <img src={item.image_url} alt={item.name} className="w-full h-[380px] object-cover block" />
-      ) : (
-        <div className="w-full h-[380px] bg-surface2" />
-      )}
+      {/* Hidden file input */}
+      <input type="file" accept="image/*" ref={imgRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImagePick(f) }} />
+
+      {/* Hero image — tappable to change/add photo */}
+      <button onClick={() => imgRef.current?.click()} disabled={uploadingImg} className="w-full h-[380px] block relative">
+        {item.image_url ? (
+          <img src={item.image_url} alt={item.name} className="w-full h-full object-cover block" />
+        ) : (
+          <div className="w-full h-full bg-surface2 flex flex-col items-center justify-center gap-2">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
+              <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span className="font-body text-[13px] text-text2">Tap to add photo</span>
+          </div>
+        )}
+        {uploadingImg && (
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
+      </button>
 
       {/* Float buttons over image */}
       <button
