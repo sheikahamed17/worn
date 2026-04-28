@@ -1,0 +1,62 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { AnimatePresence } from 'framer-motion'
+import { Toaster } from 'react-hot-toast'
+import { useAuth } from '@/hooks/useAuth'
+import { useAppStore } from '@/store/useAppStore'
+import BottomNav from '@/components/ui/BottomNav'
+import Home from '@/screens/Home'
+import Catalog from '@/screens/Catalog'
+import AddItem from '@/screens/AddItem'
+import ItemDetail from '@/screens/ItemDetail'
+import Outfits from '@/screens/Outfits'
+import OutfitBuilder from '@/screens/OutfitBuilder'
+import OutfitDetail from '@/screens/OutfitDetail'
+import Advisor from '@/screens/Advisor'
+import Auth from '@/screens/Auth'
+
+function AuthenticatedApp() {
+  return (
+    <div className="min-h-screen bg-bg">
+      <AnimatePresence mode="wait">
+        <Routes>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/wardrobe" element={<Catalog />} />
+          <Route path="/add" element={<AddItem />} />
+          <Route path="/item/:id" element={<ItemDetail />} />
+          <Route path="/outfits" element={<Outfits />} />
+          <Route path="/outfits/new" element={<OutfitBuilder />} />
+          <Route path="/outfits/:id" element={<OutfitDetail />} />
+          <Route path="/advisor" element={<Advisor />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
+        </Routes>
+      </AnimatePresence>
+      <BottomNav />
+    </div>
+  )
+}
+
+export default function App() {
+  useAuth()
+  const user = useAppStore((s) => s.user)
+
+  return (
+    <>
+      {user ? <AuthenticatedApp /> : <Auth />}
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          style: {
+            background: '#161616',
+            color: '#F0EBE0',
+            border: '0.5px solid #2A2A2A',
+            fontFamily: 'DM Sans, sans-serif',
+            fontSize: '14px',
+          },
+          success: { iconTheme: { primary: '#C9A96E', secondary: '#0D0D0D' } },
+          error: { iconTheme: { primary: '#E05C5C', secondary: '#0D0D0D' } },
+        }}
+      />
+    </>
+  )
+}

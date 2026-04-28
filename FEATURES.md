@@ -1,0 +1,155 @@
+# Features — Worn
+
+## Must Have (Phase 1–5)
+
+### 1. Smart Catalog — Item Ingestion
+Three entry modes, all produce a structured Item object.
+
+**Link mode:**
+- User pastes any product URL (Amazon, Myntra, Zara, Uniqlo, etc.)
+- `scraper.ts` calls Jina reader: `https://r.jina.ai/{url}` → returns markdown
+- `groq.ts:enrichFromText(markdown)` extracts: name, brand, color, material, category, style_tags, occasion_tags, season, care, image_url
+- User sees pre-populated form, can edit any field
+- "Save" → `supabase/items.ts:createItem()`
+
+**Photo mode:**
+- User uploads image or takes photo
+- Image compressed client-side to <1MB (use browser-image-compression)
+- Uploaded to Supabase Storage → get public URL
+- `groq.ts:enrichFromPhoto(imageUrl)` → same structured output
+- Same confirm-and-save flow
+
+**Manual mode:**
+- User types brand + item name
+- "Auto-fill" button → `groq.ts:enrichFromText(brand + name)` web-search style
+- Fallback: user fills fields manually
+- Color picker: clickable circle swatches (not a dropdown)
+- Category: icon grid selector
+- Tags: multi-select pill toggle
+
+**Shared:**
+- Preview card updates live as fields fill
+- All fields optional except name + category
+- On save: item added, navigate to ItemDetail
+
+---
+
+### 2. Outfit Builder
+- Select items from catalog (filterable by category)
+- Name the outfit (Cormorant font input, underline style)
+- Tag with occasion(s)
+- Save → new outfit row + navigate to OutfitDetail
+- Edit existing outfits from OutfitDetail screen
+
+---
+
+### 3. Wear Log + Wash State
+- Home screen suggestion card: "Wearing this" → logs wear event
+  - Sets outfit.last_worn_at, outfit.wear_count++
+  - Sets each item.wear_count++
+  - Sets each item.wash_state = 'worn' (if was 'clean')
+  - Creates wear_log row
+- ItemDetail segmented control: manually set Clean / Worn / Needs Wash
+- Wash state drives badge color everywhere item appears
+- Items with wash_state = 'needs_wash' are excluded from suggestions
+
+---
+
+### 4. Daily Suggestion Engine
+Runs on app open (Home screen). Logic in `useSuggestion` hook.
+
+**Step 1 — Candidate pool:**
+- Fetch all outfits where all item_ids have wash_state != 'needs_wash'
+
+**Step 2 — Recency filter:**
+- Deprioritize outfits where last_worn_at < 7 days ago
+- Sort remaining by last_worn_at ASC (least recently worn first)
+
+**Step 3 — Context filter:**
+- Apply active occasion filter (from Zustand store)
+- Apply weather filter: if temp > 30°C, deprioritize outerwear-heavy outfits
+
+**Step 4 — AI reasoning:**
+- Top 3 candidate outfits → `groq.ts:generateSuggestion(candidates, weather, occasion)`
+- Returns: chosen outfit + 1-2 sentence reasoning string
+
+**Step 5 — Display:**
+- Hero card with outfit items, reasoning block, two CTAs
+- "Show another" → skip current, pick next candidate, log as skipped=true
+- Result cached in Zustand for session (don't re-run on every render)
+
+---
+
+### 5. Pre-Purchase Advisor
+Flow in Advisor screen.
+
+**Input:** URL or photo → same enrichment pipeline as Add Item
+**Output:** AdvisorAnalysis object via `groq.ts:analyzeCompatibility()`
+
+**Analysis logic (AI prompt):**
+Given candidate item + user's full item catalog:
+1. Pair count: how many existing items complement this (color theory + style coherence + occasion overlap)
+2. Redundancy score: similarity to existing items in same category + color range
+3. Gap fill score: does this fill a missing category/occasion/color in the wardrobe
+4. Outfit unlocks: estimate new outfit combinations possible
+5. Verdict: strong-buy | consider | already-own-this | skip
+
+**Result card shows:**
+- Item preview (image + name + price)
+- 3 score bars (pair count, redundancy, gap fill)
+- Outfit unlock highlight box (gold tint)
+- Verdict chip
+- "Best paired with" horizontal scroll (pairedItemIds → Item thumbnails)
+- Two CTAs: Save to Wishlist / I Bought It (→ auto-creates item)
+
+---
+
+## Should Have (Phase 4–5)
+
+### Occasion + Weather Filtering
+- Occasion filter pills on Home screen (All / Work / Casual / Formal / Gym)
+- Persisted in Zustand store per session
+- Weather: fetched once per day via Open-Meteo, cached in localStorage
+  - `weather.ts`: `https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weathercode`
+  - Chennai default coords: lat=12.9716, lon=80.2209
+  - Cache key: `worn_weather_{date}` in localStorage
+
+### Outfit Rating + Skip Tracking
+- After tapping "Wearing this": optional star rating (1-5) shown after 30s
+  - Non-blocking — dismissible
+- Skip = implicit negative signal (stored in wear_log.skipped)
+- Future: use rating + skip signals to reorder suggestion candidates
+
+### Wishlist State Machine
+- Wishlist screen (accessible from Advisor, not in main nav)
+- States: Considering → Bought (auto-add to catalog) | Skipped
+- "I Bought It!" on advisor result → status='bought' → redirect to confirm Item add flow
+
+---
+
+## Later (Phase 6+)
+
+### Wardrobe Health Dashboard
+- Underused items (wear_count = 0, age > 30 days)
+- Overused items (wear_count > 10 in 30 days)
+- Category gaps (no footwear for formal, no outerwear, etc.)
+- Wash queue: items needing wash count
+
+### Calendar-Aware Suggestions
+- Google Calendar integration (OAuth)
+- Pull today's events → infer occasion type
+- Feed into suggestion engine context
+
+### Push Notifications
+- Daily morning notification at user-set time
+- "Your outfit for today is ready →"
+- Web Push API via Supabase Edge Functions
+
+---
+
+## Out of Scope (never build these)
+- Social features / sharing outfits with others
+- E-commerce / affiliate links
+- Subscription tiers / payments
+- Desktop-first layout
+- Barcode scanning

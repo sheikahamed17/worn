@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1.0">
+<title>Worn — Item Detail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0D0D0D;
+    --surface:   #161616;
+    --surface-2: #1E1E1E;
+    --border:    #2A2A2A;
+    --text-1:    #F0EBE0;
+    --text-2:    #7A7570;
+    --accent:    #C9A96E;
+    --accent-bg: #C9A96E1A;
+    --success:   #4CAF82;
+  }
+
+  html, body {
+    background: #000;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .phone {
+    width: 390px;
+    background: var(--bg);
+    position: relative;
+    min-height: 844px;
+  }
+
+  /* STATUS BAR — over image */
+  .status-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 10;
+  }
+  .status-time { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; color: #fff; }
+  .status-icons { display: flex; gap: 6px; align-items: center; color: #fff; }
+
+  /* BACK BUTTON — over image */
+  .back-float {
+    position: absolute;
+    top: 52px;
+    left: 20px;
+    z-index: 10;
+    width: 36px;
+    height: 36px;
+    background: rgba(13,13,13,0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+
+  /* MORE BUTTON */
+  .more-float {
+    position: absolute;
+    top: 52px;
+    right: 20px;
+    z-index: 10;
+    width: 36px;
+    height: 36px;
+    background: rgba(13,13,13,0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    letter-spacing: 1px;
+    font-family: 'DM Sans', sans-serif;
+    padding-bottom: 4px;
+  }
+
+  /* HERO IMAGE */
+  .hero-img {
+    width: 100%;
+    height: 380px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* FLOATING DETAIL CARD */
+  .detail-card {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    margin-top: -80px;
+    position: relative;
+    z-index: 5;
+    padding: 0 20px 40px;
+    min-height: 520px;
+  }
+
+  .handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    margin: 14px auto 20px;
+  }
+
+  /* ITEM NAME + BRAND */
+  .item-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 24px;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .item-brand {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-2);
+    margin-bottom: 16px;
+  }
+
+  /* METADATA ROW */
+  .meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .color-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #F5F0E8;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .meta-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  /* TAGS ROW */
+  .tags-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .tag-pill {
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    color: var(--text-2);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 99px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  /* WASH STATE SEGMENTED CONTROL */
+  .wash-control {
+    display: flex;
+    gap: 6px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .wash-seg {
+    flex: 1;
+    height: 40px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .wash-seg.active {
+    background: var(--accent-bg);
+    color: var(--accent);
+    border: 0.5px solid #C9A96E55;
+  }
+  .wash-seg svg { width: 14px; height: 14px; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    gap: 0;
+    margin-bottom: 20px;
+  }
+  .stat-col {
+    flex: 1;
+    text-align: center;
+    padding: 4px 0;
+  }
+  .stat-col:not(:last-child) {
+    border-right: 0.5px solid var(--border);
+  }
+  .stat-label {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    margin-bottom: 5px;
+  }
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 18px;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+  }
+
+  /* OUTFIT LINK */
+  .outfit-link {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* WEAR HISTORY */
+  .eyebrow {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    margin-bottom: 12px;
+  }
+  .date-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .date-chip {
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="3" width="3" height="9" rx="1" opacity=".4"/><rect x="4.5" y="2" width="3" height="10" rx="1" opacity=".6"/><rect x="9" y="0" width="3" height="12" rx="1" opacity=".9"/><rect x="13.5" y="0" width="2.5" height="12" rx="1"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="currentColor"><rect x="0" y="1" width="21" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="1.5" y="2.5" width="16" height="7" rx="1"/><path d="M22.5 4.5v3a1.5 1.5 0 000-3z"/></svg>
+    </div>
+  </div>
+
+  <!-- Back -->
+  <div class="back-float">
+    <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1L2 7.5 8 14"/></svg>
+  </div>
+
+  <!-- More -->
+  <div class="more-float">···</div>
+
+  <!-- Hero Image -->
+  <img class="hero-img" src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=80" alt="Off-white linen shirt">
+
+  <!-- Floating Detail Card -->
+  <div class="detail-card">
+    <div class="handle"></div>
+
+    <div class="item-name">Off-white Linen Shirt</div>
+    <div class="item-brand">Uniqlo</div>
+
+    <!-- Metadata -->
+    <div class="meta-row">
+      <div class="meta-item">
+        <div class="color-swatch"></div>
+        Off-white
+      </div>
+      <div class="meta-dot"></div>
+      <div class="meta-item">Linen</div>
+      <div class="meta-dot"></div>
+      <div class="meta-item">Regular fit</div>
+    </div>
+
+    <!-- Tags -->
+    <div class="tags-row">
+      <span class="tag-pill">Casual</span>
+      <span class="tag-pill">Work</span>
+      <span class="tag-pill">Weekend</span>
+      <span class="tag-pill">Minimal</span>
+      <span class="tag-pill">Smart-casual</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Wash state segmented control -->
+    <div class="wash-control">
+      <div class="wash-seg active">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 7 5.5 10.5 12 3.5"/></svg>
+        Clean
+      </div>
+      <div class="wash-seg">Worn</div>
+      <div class="wash-seg">Needs Wash</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-col">
+        <div class="stat-label">Last worn</div>
+        <div class="stat-value">7 days ago</div>
+      </div>
+      <div class="stat-col">
+        <div class="stat-label">Total wears</div>
+        <div class="stat-value">3 times</div>
+      </div>
+      <div class="stat-col">
+        <div class="stat-label">In outfits</div>
+        <div class="stat-value">2 outfits</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Outfit link -->
+    <div class="outfit-link">
+      Part of 2 outfits
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h8M7 3l4 4-4 4"/></svg>
+    </div>
+
+    <!-- Wear history -->
+    <div class="eyebrow">Recent Wears</div>
+    <div class="date-chips">
+      <span class="date-chip">Apr 19</span>
+      <span class="date-chip">Apr 12</span>
+      <span class="date-chip">Apr 5</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+import { useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
+import { useAppStore } from '@/store/useAppStore'
+import { useWeather } from '@/hooks/useWeather'
+import { useSuggestion } from '@/hooks/useSuggestion'
+import { useOutfits } from '@/hooks/useOutfits'
+import { useLogWear } from '@/hooks/useOutfits'
+import OccasionFilter from '@/components/ui/OccasionFilter'
+import DailySuggestion from '@/components/features/DailySuggestion'
+import { daysAgo } from '@/lib/utils'
+import toast from 'react-hot-toast'
+
+const PAGE = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.2 } }
+
+export default function Home() {
+  const navigate = useNavigate()
+  const user = useAppStore((s) => s.user)
+  const activeOccasion = useAppStore((s) => s.activeOccasion)
+  const setActiveOccasion = useAppStore((s) => s.setActiveOccasion)
+  const { data: weather } = useWeather()
+  const { suggestion, isLoading, generate, refresh } = useSuggestion()
+  const { data: outfits = [] } = useOutfits()
+  const logWear = useLogWear()
+
+  useEffect(() => { generate() }, [generate])
+
+  const firstName = user?.email?.split('@')[0] ?? 'there'
+  const today = new Date()
+  const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' })
+
+  const recentWorn = outfits
+    .filter((o) => o.last_worn_at)
+    .sort((a, b) => new Date(b.last_worn_at!).getTime() - new Date(a.last_worn_at!).getTime())
+    .slice(0, 5)
+
+  async function handleWear() {
+    if (!suggestion) return
+    try {
+      await logWear.mutateAsync({
+        outfitId: suggestion.outfit.id,
+        occasion: suggestion.occasion,
+        weather_temp: weather?.temp,
+        weather_desc: weather?.description,
+        item_ids: suggestion.outfit.item_ids,
+      })
+      toast.success('Logged! Enjoy your outfit.')
+      refresh()
+    } catch {
+      toast.error('Failed to log wear')
+    }
+  }
+
+  return (
+    <motion.main className="pb-[72px]" {...PAGE}>
+      {/* Header */}
+      <div className="px-5 pt-3 pb-4">
+        <div className="flex justify-between items-start mb-2.5">
+          <div>
+            <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em]">
+              Good morning, {firstName.charAt(0).toUpperCase() + firstName.slice(1)}
+            </h1>
+            <p className="font-body text-[13px] text-text2 mt-0.5">{dateStr}</p>
+          </div>
+          <div className="w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0">
+            {firstName.charAt(0).toUpperCase()}
+          </div>
+        </div>
+        {weather && (
+          <div className="inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2">
+            <svg viewBox="0 0 14 14" fill="currentColor" className="w-3.5 h-3.5 text-warning">
+              <circle cx="7" cy="7" r="3"/>
+              <path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.93 2.93l1.06 1.06M10.01 10.01l1.06 1.06M2.93 11.07l1.06-1.06M10.01 3.99l1.06-1.06" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+            </svg>
+            {weather.city} · {weather.temp}°C · {weather.description}
+          </div>
+        )}
+      </div>
+
+      {/* Occasion filter */}
+      <OccasionFilter value={activeOccasion} onChange={setActiveOccasion} />
+
+      {/* Daily suggestion */}
+      <DailySuggestion suggestion={suggestion} isLoading={isLoading} onWear={handleWear} onSkip={refresh} />
+
+      {/* Recently worn */}
+      {recentWorn.length > 0 && (
+        <>
+          <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 px-5 mb-3">
+            Recently Worn
+          </p>
+          <div className="flex gap-2.5 px-5 pb-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {recentWorn.map((o) => (
+              <div
+                key={o.id}
+                onClick={() => navigate(`/outfits/${o.id}`)}
+                className="bg-surface border border-border rounded-xl px-3.5 py-2.5 flex-shrink-0 min-w-[120px] cursor-pointer"
+              >
+                <p className="font-body font-medium text-text1 text-[13px] mb-0.5 truncate">{o.name}</p>
+                <p className="font-body text-text2 text-[11px]">{daysAgo(o.last_worn_at!)}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </motion.main>
+  )
+}

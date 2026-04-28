@@ -1,0 +1,51 @@
+# Build & output
+dist/
+build/
+out/
+.next/
+.vercel/
+
+# Dependencies
+node_modules/
+
+# Version control
+.git/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Lock files (large, no signal)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Minified assets
+*.min.js
+*.min.css
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Supabase local
+supabase/.temp/
+supabase/docker/
+
+# PWA generated
+dev-dist/
+sw.js
+workbox-*.js
+
+# Env (never index)
+.env
+.env.local
+.env.*.local

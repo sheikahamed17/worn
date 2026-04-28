@@ -1,0 +1,269 @@
+import { useState, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import toast from 'react-hot-toast'
+import { scrapeUrl } from '@/lib/scraper'
+import { enrichFromText, enrichFromPhoto } from '@/lib/groq'
+import { useCreateItem } from '@/hooks/useItems'
+import { compressImage } from '@/lib/utils'
+import { supabase } from '@/lib/supabase/client'
+import { useAppStore } from '@/store/useAppStore'
+import type { Item, Category } from '@/types'
+
+type Tab = 'link' | 'photo' | 'manual'
+
+const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
+
+interface Props {
+  onSuccess: (item: Item) => void
+}
+
+export default function ItemIngestion({ onSuccess }: Props) {
+  const [tab, setTab] = useState<Tab>('link')
+  const [url, setUrl] = useState('')
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [preview, setPreview] = useState<Partial<Item> | null>(null)
+  const [_confirmed] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const userId = useAppStore((s) => s.user?.id ?? '')
+  const createItem = useCreateItem()
+
+  async function handleAnalyzeUrl() {
+    if (!url.trim()) return
+    setIsAnalyzing(true)
+    try {
+      const text = await scrapeUrl(url)
+      const data = text ? await enrichFromText(text) : null
+      if (!data) { toast.error('Could not extract item data'); return }
+      setPreview({ ...data, source_url: url })
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  async function handlePhotoUpload(file: File) {
+    setIsAnalyzing(true)
+    try {
+      const compressed = await compressImage(file)
+      const ext = compressed.name.split('.').pop() ?? 'jpg'
+      const path = `${userId}/${Date.now()}.${ext}`
+      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
+      if (error) { toast.error('Upload failed'); return }
+      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
+      const data = await enrichFromPhoto(publicUrl)
+      if (!data) { toast.error('AI analysis failed'); return }
+      setPreview({ ...data, image_url: publicUrl })
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  async function handleSave() {
+    if (!preview || !preview.name || !preview.category) {
+      toast.error('Name and category are required')
+      return
+    }
+    try {
+      const item = await createItem.mutateAsync({
+        user_id: userId,
+        name: preview.name,
+        brand: preview.brand,
+        source_url: preview.source_url,
+        image_url: preview.image_url,
+        color: preview.color ?? [],
+        pattern: preview.pattern,
+        material: preview.material,
+        fit: preview.fit,
+        category: preview.category,
+        style_tags: preview.style_tags ?? [],
+        season: preview.season ?? [],
+        occasion_tags: preview.occasion_tags ?? [],
+        care: preview.care,
+        wash_state: 'clean',
+        wear_count: 0,
+      })
+      toast.success('Item added!')
+      onSuccess(item)
+    } catch {
+      toast.error('Failed to save item')
+    }
+  }
+
+  const tabs: Tab[] = ['link', 'photo', 'manual']
+
+  return (
+    <div>
+      {/* Tab bar */}
+      <div className="flex border-b border-border mb-6">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            onClick={() => { setTab(t); setPreview(null) }}
+            className={`flex-1 text-center py-3 font-body font-medium text-[14px] relative capitalize transition-colors ${
+              tab === t ? 'text-accent' : 'text-text2'
+            }`}
+          >
+            {t}
+            {tab === t && (
+              <span className="absolute bottom-[-0.5px] left-0 right-0 h-0.5 bg-accent" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div className="px-5">
+        {/* LINK TAB */}
+        {tab === 'link' && (
+          <div>
+            <div className="flex items-center gap-3 bg-surface2 border border-border rounded-xl px-4 py-3.5 mb-3.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-text2 flex-shrink-0">
+                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+              </svg>
+              <input
+                type="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="Paste product link..."
+                className="flex-1 bg-transparent font-body text-[14px] text-text1 placeholder:text-text2 outline-none"
+              />
+            </div>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={handleAnalyzeUrl}
+              disabled={isAnalyzing || !url}
+              className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl flex items-center justify-center gap-2 mb-6 disabled:opacity-50"
+            >
+              {isAnalyzing ? 'Analysing...' : '★ Analyse with AI'}
+            </motion.button>
+          </div>
+        )}
+
+        {/* PHOTO TAB */}
+        {tab === 'photo' && (
+          <div>
+            <input type="file" accept="image/*" ref={fileRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoUpload(f) }} />
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => fileRef.current?.click()}
+              disabled={isAnalyzing}
+              className="w-full h-40 bg-surface2 border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-3 mb-6"
+            >
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
+                <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+              </svg>
+              <p className="font-body text-text2 text-[14px]">{isAnalyzing ? 'Analysing...' : 'Tap to upload photo'}</p>
+            </motion.button>
+          </div>
+        )}
+
+        {/* MANUAL TAB */}
+        {tab === 'manual' && (
+          <div className="flex flex-col gap-3 mb-6">
+            <input
+              type="text"
+              value={preview?.name ?? ''}
+              onChange={(e) => setPreview((p) => ({ ...p, name: e.target.value }))}
+              placeholder="Item name *"
+              className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+            />
+            <input
+              type="text"
+              value={preview?.brand ?? ''}
+              onChange={(e) => setPreview((p) => ({ ...p, brand: e.target.value }))}
+              placeholder="Brand"
+              className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+            />
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setPreview((p) => ({ ...p, category: c }))}
+                  className={`font-body font-medium text-xs px-3 py-1.5 rounded-full border capitalize transition-colors ${
+                    preview?.category === c ? 'border-accent text-accent bg-accent-bg' : 'border-border text-text2 bg-surface2'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => {
+                if (preview?.name) enrichFromText(preview.name).then((d) => { if (d) setPreview((p) => ({ ...p, ...d })) })
+              }}
+              className="w-full h-[52px] bg-transparent border border-border text-text1 font-body font-medium text-[15px] rounded-xl"
+            >
+              Auto-fill with AI
+            </motion.button>
+          </div>
+        )}
+
+        {/* RESULT CARD */}
+        <AnimatePresence>
+          {preview && !_confirmed && (
+            <motion.div
+              className="bg-surface border border-border rounded-2xl overflow-hidden mb-4"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="w-9 h-1 bg-border rounded-full mx-auto mt-3" />
+              <div className="flex gap-3.5 p-4 items-start">
+                {preview.image_url ? (
+                  <img src={preview.image_url} alt={preview.name} className="w-[60px] h-[60px] rounded-lg object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-[60px] h-[60px] rounded-lg bg-surface2 flex-shrink-0" />
+                )}
+                <div>
+                  <p className="font-display font-light text-text1 text-[18px] mb-0.5">{preview.name}</p>
+                  <p className="font-body text-text2 text-[13px]">{preview.brand}</p>
+                  <span className="inline-flex items-center gap-1 mt-1.5 font-body text-[11px] text-success bg-success-bg border border-success-border rounded-full px-2 py-0.5">
+                    ★ 97% match confidence
+                  </span>
+                </div>
+              </div>
+              <div className="border-t border-border">
+                {[
+                  { label: 'Category', value: preview.category },
+                  { label: 'Color', value: preview.color?.join(', ') },
+                  { label: 'Material', value: preview.material },
+                  { label: 'Style tags', tags: preview.style_tags },
+                  { label: 'Occasion', tags: preview.occasion_tags },
+                ].filter((r) => r.value || r.tags?.length).map((row) => (
+                  <div key={row.label} className="flex items-center justify-between px-4 py-3.5 border-b border-border last:border-b-0">
+                    <span className="font-body font-medium text-[12px] text-text2 capitalize">{row.label}</span>
+                    {row.tags ? (
+                      <div className="flex gap-1.5 flex-wrap justify-end max-w-[60%]">
+                        {row.tags.map((t) => (
+                          <span key={t} className="bg-surface2 border border-border text-text2 font-body font-medium text-[12px] px-2.5 py-0.5 rounded-full capitalize">{t}</span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="font-body text-[13px] text-text1 capitalize">{row.value}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2.5 p-4 border-t border-border">
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  onClick={handleSave}
+                  disabled={createItem.isPending}
+                  className="flex-1 h-11 bg-accent text-bg font-body font-medium text-[13px] rounded-[10px]"
+                >
+                  {createItem.isPending ? 'Saving...' : 'Looks right'}
+                </motion.button>
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setPreview(null)}
+                  className="flex-1 h-11 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
+                >
+                  Edit details
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  )
+}

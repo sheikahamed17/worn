@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1.0">
+<title>Worn — Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0D0D0D;
+    --surface:   #161616;
+    --surface-2: #1E1E1E;
+    --border:    #2A2A2A;
+    --text-1:    #F0EBE0;
+    --text-2:    #7A7570;
+    --accent:    #C9A96E;
+    --accent-bg: #C9A96E1A;
+    --success:   #4CAF82;
+    --warning:   #E8A030;
+  }
+
+  html, body {
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .phone {
+    width: 390px;
+    background: var(--bg);
+    position: relative;
+    padding-bottom: 88px;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .status-time { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; color: var(--text-1); }
+  .status-icons { display: flex; gap: 6px; align-items: center; color: var(--text-1); }
+
+  /* HEADER */
+  .header { padding: 6px 20px 20px; }
+  .header-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 24px;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .header-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  /* INPUT OPTIONS */
+  .input-options {
+    display: flex;
+    gap: 10px;
+    padding: 0 20px 14px;
+  }
+  .input-option {
+    flex: 1;
+    background: var(--surface-2);
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .input-option.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+  .input-option svg { width: 22px; height: 22px; }
+  .input-option.active svg { color: var(--accent); }
+  .input-option:not(.active) svg { color: var(--text-2); }
+  .option-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .input-option.active .option-label { color: var(--accent); }
+  .input-option:not(.active) .option-label { color: var(--text-2); }
+
+  /* URL FIELD */
+  .url-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin: 0 20px 20px;
+  }
+  .url-field svg { color: var(--text-2); flex-shrink: 0; }
+  .url-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-1);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ANALYSIS CARD */
+  .analysis-card {
+    background: var(--surface);
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    padding: 20px;
+    margin: 0 20px 16px;
+  }
+
+  .item-preview {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .item-preview-img {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .preview-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 18px;
+    color: var(--text-1);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .preview-meta {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .divider { height: 0.5px; background: var(--border); margin-bottom: 18px; }
+
+  /* ANALYSIS ROWS */
+  .analysis-rows { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+  .analysis-row {}
+  .row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .row-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text-1);
+  }
+  .row-val {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .score-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0s;
+  }
+  .fill-success { background: var(--success); }
+  .fill-accent  { background: var(--accent); }
+
+  /* OUTFIT UNLOCK */
+  .unlock-box {
+    background: var(--accent-bg);
+    border: 0.5px solid #C9A96E33;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .unlock-main {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .unlock-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  /* VERDICT */
+  .verdict-wrap {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .verdict-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #4CAF821A;
+    color: #4CAF82;
+    border: 0.5px solid #4CAF8233;
+    border-radius: 99px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 7px 22px;
+  }
+
+  /* BEST PAIRED WITH */
+  .section-label {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    margin-bottom: 12px;
+    padding: 0 20px;
+  }
+  .paired-row {
+    display: flex;
+    gap: 12px;
+    padding: 0 20px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .paired-row::-webkit-scrollbar { display: none; }
+  .paired-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .paired-img {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 0.5px solid var(--border);
+  }
+  .paired-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    color: var(--text-2);
+    text-align: center;
+    max-width: 60px;
+    line-height: 1.3;
+  }
+
+  /* CTA BUTTONS */
+  .cta-row {
+    display: flex;
+    gap: 10px;
+    padding: 0 20px 16px;
+  }
+  .btn-ghost {
+    flex: 1;
+    height: 52px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-1);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .btn-primary {
+    flex: 1;
+    height: 52px;
+    background: var(--accent);
+    color: #0D0D0D;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    border-radius: 12px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 390px;
+    height: 72px;
+    background: #0D0D0D;
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding-bottom: 8px;
+  }
+  .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-2); }
+  .nav-tab.active { color: var(--accent); }
+  .nav-tab svg { width: 22px; height: 22px; }
+  .nav-label { font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 10px; }
+  .nav-add-btn {
+    width: 44px; height: 44px;
+    background: var(--surface-2);
+    border-radius: 50%;
+    border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2);
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="3" width="3" height="9" rx="1" opacity=".3"/><rect x="4.5" y="2" width="3" height="10" rx="1" opacity=".5"/><rect x="9" y="0" width="3" height="12" rx="1" opacity=".8"/><rect x="13.5" y="0" width="2.5" height="12" rx="1"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="currentColor"><rect x="0" y="1" width="21" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="1.5" y="2.5" width="16" height="7" rx="1"/><path d="M22.5 4.5v3a1.5 1.5 0 000-3z"/></svg>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">Should I buy this?</div>
+    <div class="header-sub">Check before you spend</div>
+  </div>
+
+  <!-- Input options -->
+  <div class="input-options">
+    <div class="input-option active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      <span class="option-label">Paste a link</span>
+    </div>
+    <div class="input-option">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span class="option-label">Upload photo</span>
+    </div>
+  </div>
+
+  <!-- URL field -->
+  <div class="url-field">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+    <span class="url-text">https://www.zara.com/beige-linen-trouser</span>
+  </div>
+
+  <!-- Analysis card -->
+  <div class="analysis-card">
+
+    <!-- Item preview -->
+    <div class="item-preview">
+      <img class="item-preview-img" src="https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=200&q=80" alt="Beige Linen Trouser">
+      <div>
+        <div class="preview-name">Beige Linen Trouser</div>
+        <div class="preview-meta">Zara · ₹3,490</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Analysis rows -->
+    <div class="analysis-rows">
+
+      <div class="analysis-row">
+        <div class="row-top">
+          <span class="row-label">Pairs with your wardrobe</span>
+          <span class="row-val">7 items</span>
+        </div>
+        <div class="score-track">
+          <div class="score-fill fill-success" style="width:85%"></div>
+        </div>
+      </div>
+
+      <div class="analysis-row">
+        <div class="row-top">
+          <span class="row-label">Redundancy check</span>
+          <span class="row-val">Low</span>
+        </div>
+        <div class="score-track">
+          <div class="score-fill fill-success" style="width:15%"></div>
+        </div>
+      </div>
+
+      <div class="analysis-row">
+        <div class="row-top">
+          <span class="row-label">Gap fill score</span>
+          <span class="row-val">High</span>
+        </div>
+        <div class="score-track">
+          <div class="score-fill fill-accent" style="width:90%"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Outfit unlock -->
+    <div class="unlock-box">
+      <div class="unlock-main">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 1l1.5 4.6H13L9.25 7.9l1.38 4.35L7 9.8l-3.63 2.45L4.75 7.9 1 5.6h4.5z"/></svg>
+        +11 new outfit combinations unlocked
+      </div>
+      <div class="unlock-sub">Based on your current 8 items</div>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict-wrap">
+      <div class="verdict-chip">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>
+        Strong buy
+      </div>
+    </div>
+
+  </div><!-- /analysis-card -->
+
+  <!-- Best paired with -->
+  <div class="section-label">Best paired with</div>
+  <div class="paired-row">
+    <div class="paired-item">
+      <img class="paired-img" src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=120&q=80" alt="Linen shirt">
+      <span class="paired-name">Linen Shirt</span>
+    </div>
+    <div class="paired-item">
+      <img class="paired-img" src="https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=120&q=80" alt="Tan loafers">
+      <span class="paired-name">Tan Loafers</span>
+    </div>
+    <div class="paired-item">
+      <img class="paired-img" src="https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=120&q=80" alt="Overshirt">
+      <span class="paired-name">Overshirt</span>
+    </div>
+    <div class="paired-item">
+      <img class="paired-img" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=120&q=80" alt="Sneakers">
+      <span class="paired-name">White Sneakers</span>
+    </div>
+  </div>
+
+  <!-- CTAs -->
+  <div class="cta-row">
+    <button class="btn-ghost">Save to Wishlist</button>
+    <button class="btn-primary">I Bought It!</button>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <div class="nav-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="nav-label">Home</span>
+    </div>
+    <div class="nav-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="nav-label">Wardrobe</span>
+    </div>
+    <div class="nav-tab">
+      <div class="nav-add-btn">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>
+      </div>
+    </div>
+    <div class="nav-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+      <span class="nav-label">Outfits</span>
+    </div>
+    <div class="nav-tab active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <span class="nav-label">Advisor</span>
+    </div>
+  </nav>
+</div>
+</body>
+</html>
