@@ -21,8 +21,10 @@ export default function ItemIngestion({ onSuccess }: Props) {
   const [tab, setTab] = useState<Tab>('link')
   const [url, setUrl] = useState('')
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [uploadingImg, setUploadingImg] = useState(false)
   const [preview, setPreview] = useState<Partial<Item> | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const imgPickerRef = useRef<HTMLInputElement>(null)
   const userId = useAppStore((s) => s.user?.id ?? '')
   const createItem = useCreateItem()
 
@@ -34,7 +36,6 @@ export default function ItemIngestion({ onSuccess }: Props) {
       if (!text) { toast.error("Couldn't read that page — try the Manual tab"); return }
       const data = await enrichFromText(text)
       if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
-      // Use scraped image URL if AI didn't find one
       setPreview({ ...data, source_url: url, image_url: data.image_url || imageUrl || undefined })
     } finally {
       setIsAnalyzing(false)
@@ -55,6 +56,22 @@ export default function ItemIngestion({ onSuccess }: Props) {
       setPreview({ ...data, image_url: publicUrl })
     } finally {
       setIsAnalyzing(false)
+    }
+  }
+
+  // Upload image for the result card (when no image was found automatically)
+  async function handlePickImage(file: File) {
+    setUploadingImg(true)
+    try {
+      const compressed = await compressImage(file)
+      const ext = compressed.name.split('.').pop() ?? 'jpg'
+      const path = `${userId}/${Date.now()}.${ext}`
+      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
+      if (error) { toast.error('Upload failed'); return }
+      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
+      setPreview((p) => p ? { ...p, image_url: publicUrl } : p)
+    } finally {
+      setUploadingImg(false)
     }
   }
 
@@ -208,6 +225,15 @@ export default function ItemIngestion({ onSuccess }: Props) {
           </div>
         )}
 
+        {/* Hidden picker for adding image to result card */}
+        <input
+          type="file"
+          accept="image/*"
+          ref={imgPickerRef}
+          className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePickImage(f) }}
+        />
+
         {/* RESULT CARD */}
         <AnimatePresence>
           {preview && (
@@ -219,11 +245,40 @@ export default function ItemIngestion({ onSuccess }: Props) {
             >
               <div className="w-9 h-1 bg-border rounded-full mx-auto mt-3" />
               <div className="flex gap-3.5 p-4 items-start">
-                {preview.image_url ? (
-                  <img src={preview.image_url} alt={preview.name} className="w-[60px] h-[60px] rounded-lg object-cover flex-shrink-0 border border-border" />
-                ) : (
-                  <div className="w-[60px] h-[60px] rounded-lg bg-surface2 flex-shrink-0 border border-border" />
-                )}
+                {/* Tappable image — opens picker if no image yet */}
+                <button
+                  onClick={() => imgPickerRef.current?.click()}
+                  disabled={uploadingImg}
+                  className="w-[72px] h-[72px] rounded-xl overflow-hidden flex-shrink-0 border border-border relative"
+                >
+                  {preview.image_url ? (
+                    <img src={preview.image_url} alt={preview.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-surface2 flex flex-col items-center justify-center gap-1">
+                      {uploadingImg ? (
+                        <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
+                            <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+                          </svg>
+                          <span className="font-body text-[9px] text-text2">Add photo</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {/* Edit overlay when image exists */}
+                  {preview.image_url && (
+                    <div className="absolute inset-0 bg-black/0 active:bg-black/30 transition-colors flex items-center justify-center">
+                      <div className="opacity-0 active:opacity-100 transition-opacity bg-black/60 rounded-full p-1">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round">
+                          <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+                </button>
+
                 <div className="flex-1 min-w-0">
                   <p className="font-display font-light text-text1 text-[18px] mb-0.5 truncate">{preview.name}</p>
                   <p className="font-body text-text2 text-[13px]">{[preview.brand, preview.size].filter(Boolean).join(' · ')}</p>
