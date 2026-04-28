@@ -32,8 +32,9 @@ export default function ItemIngestion({ onSuccess }: Props) {
     setIsAnalyzing(true)
     try {
       const text = await scrapeUrl(url)
-      const data = text ? await enrichFromText(text) : null
-      if (!data) { toast.error('Could not extract item data'); return }
+      if (!text) { toast.error("Couldn't read that page — try the Manual tab"); return }
+      const data = await enrichFromText(text)
+      if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
       setPreview({ ...data, source_url: url })
     } finally {
       setIsAnalyzing(false)
