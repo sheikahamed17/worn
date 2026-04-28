@@ -14,7 +14,9 @@
       "mcp__claude_ai_Supabase__apply_migration",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(npx vercel *)"
+      "Bash(npx vercel *)",
+      "Bash(git push *)",
+      "WebFetch(domain:api.microlink.io)"
     ]
   }
 }
