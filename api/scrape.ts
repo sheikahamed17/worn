@@ -1,0 +1,31 @@
+export const config = { maxDuration: 30 }
+
+// Server-side Jina proxy — uses browser engine and optionally Jina's residential proxy pool.
+// Calling from Vercel's IP avoids browser-origin bot detection that blocks client-side fetches.
+export default async function handler(req: any, res: any) {
+  const url = typeof req.query?.url === 'string' ? req.query.url : ''
+  if (!url) return res.status(400).json({ error: 'url required' })
+
+  const jinaKey = process.env.JINA_API_KEY
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Engine': 'browser',
+    'X-No-Cache': 'true',
+    'X-Timeout': '15',
+  }
+  if (jinaKey) {
+    headers['Authorization'] = `Bearer ${jinaKey}`
+    headers['X-Proxy'] = 'auto'
+  }
+
+  try {
+    const upstream = await fetch(`https://r.jina.ai/${url}`, { headers })
+    const body = await upstream.text()
+    res
+      .status(upstream.status)
+      .setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/json')
+      .send(body)
+  } catch {
+    res.status(500).json({ error: 'scrape failed' })
+  }
+}

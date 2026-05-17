@@ -45,12 +45,19 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     const isAmazon = AMAZON_HOST.test(url)
     const skipMl = SKIP_MICROLINK.test(url)
 
+    // In production, proxy through /api/scrape (server IP + browser engine + optional Jina proxy key).
+    // In dev, call Jina directly with browser engine headers (no API key needed).
+    const isProd = typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+    const jinaFetch = isProd
+      ? fetch(`/api/scrape?url=${encodeURIComponent(url)}`)
+      : fetch(`https://r.jina.ai/${url}`, {
+          headers: { Accept: 'application/json', 'X-Engine': 'browser', 'X-No-Cache': 'true' },
+        })
+
     // Fire both in parallel — Jina for text + image list, microlink for og:image
     // Skip microlink for known bot-protected sites (returns 400/403 causing console errors)
     const [jinaRes, mlRes] = await Promise.allSettled([
-      fetch(`https://r.jina.ai/${url}`, {
-        headers: { Accept: 'application/json' },
-      }),
+      jinaFetch,
       skipMl ? Promise.reject('skip') : fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`),
     ])
 
