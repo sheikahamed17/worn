@@ -1,4 +1,9 @@
-const MAX_CHARS = 1000
+const MAX_CHARS = 6000
+
+// Amazon renders product images via JS — static scrapers only get UI sprites
+const AMAZON_HOST = /amazon\.(com|in|co\.uk|de|fr|ca|com\.au|co\.jp)/i
+// Amazon product image CDN path — distinct from sprite/icon paths
+const AMAZON_PRODUCT_IMG = /m\.media-amazon\.com\/images\/I\//i
 
 export interface ScrapeResult {
   text: string
@@ -8,25 +13,40 @@ export interface ScrapeResult {
 // URL patterns that indicate thumbnails/logos rather than product images
 const SKIP_IMG = /logo|icon|favicon|sprite|banner|badge|star|rating|arrow|button|pixel|blank|spacer|transparent|checkout|cart|nav/i
 
-function extractText(full: string): string {
+// Section headings used by Amazon, Flipkart, AJIO, Myntra etc. for structured style attributes
+const STYLE_SECTION = /\n#{1,3} ?(style|product details?|specifications?|technical details?|item details?|product information|more information|style details?|additional information)/i
+
+function extractText(full: string, titlePrefix = ''): string {
+  const clean = (s: string) =>
+    s.replace(/[^\x20-\x7E\n]/g, ' ').replace(/[ \t]+/g, ' ').trim()
+
   const h1 = full.indexOf('\n# ')
+  const styleMatch = STYLE_SECTION.exec(full)
   const start = h1 > 0 ? h1 : 0
-  return full
-    .slice(start, start + MAX_CHARS * 4)
-    .replace(/[^\x20-\x7E\n]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_CHARS)
+  const prefix = titlePrefix ? clean(titlePrefix) + '\n' : ''
+
+  if (styleMatch && styleMatch.index > start + 800) {
+    // Style/spec section is deeper in the page — extract intro + that section separately
+    // so both product description AND structured attributes reach Groq
+    const intro = clean(full.slice(start, start + 2000))
+    const styleSection = clean(full.slice(styleMatch.index, styleMatch.index + 4500))
+    return (prefix + intro + '\n\n' + styleSection).slice(0, MAX_CHARS)
+  }
+
+  return (prefix + clean(full.slice(start, start + MAX_CHARS * 2))).slice(0, MAX_CHARS)
 }
 
 export async function scrapeUrl(url: string): Promise<ScrapeResult> {
   try {
+    const isAmazon = AMAZON_HOST.test(url)
+
     // Fire both in parallel — Jina for text + image list, microlink for og:image
+    // Skip microlink for Amazon: it returns UI sprites, never the product photo
     const [jinaRes, mlRes] = await Promise.allSettled([
       fetch(`https://r.jina.ai/${url}`, {
         headers: { Accept: 'application/json' },
       }),
-      fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`),
+      isAmazon ? Promise.reject('skip') : fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`),
     ])
 
     // ── Text + Jina images ──────────────────────────────────────────────────
@@ -38,15 +58,19 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
 
       if (ct.includes('json')) {
         const json = await jinaRes.value.json()
+        const title: string = json?.data?.title ?? ''
         const content: string = json?.data?.content ?? json?.data?.text ?? ''
-        text = extractText(content)
+        text = extractText(content, title)
 
         // images is an object { "https://...": { alt: "..." } }
         const imgs: Record<string, unknown> = json?.data?.images ?? {}
         const candidates = Object.keys(imgs).filter(
           (u) => u.startsWith('http') && !SKIP_IMG.test(u)
         )
-        jinaImageUrl = candidates[0] ?? null
+        // For Amazon, require the /images/I/ CDN path (product photos); others take first candidate
+        jinaImageUrl = isAmazon
+          ? (candidates.find((u) => AMAZON_PRODUCT_IMG.test(u)) ?? null)
+          : (candidates[0] ?? null)
       } else {
         // Jina returned plain text/markdown (fallback)
         const full = await jinaRes.value.text()
@@ -74,6 +98,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     }
 
     // Prefer microlink's og:image; fall back to Jina's extracted image
+    // For Amazon, mlImageUrl is always null (microlink skipped), so jinaImageUrl is used
     const imageUrl = mlImageUrl ?? jinaImageUrl
 
     return { text, imageUrl }

@@ -12,6 +12,7 @@ import type { Item, Category } from '@/types'
 type Tab = 'link' | 'photo' | 'manual'
 
 const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
+const SIZE_CATS: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear']
 
 interface Props {
   onSuccess: (item: Item) => void
@@ -23,6 +24,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [uploadingImg, setUploadingImg] = useState(false)
   const [preview, setPreview] = useState<Partial<Item> | null>(null)
+  const [showSizePrompt, setShowSizePrompt] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const imgPickerRef = useRef<HTMLInputElement>(null)
   const userId = useAppStore((s) => s.user?.id ?? '')
@@ -36,7 +38,11 @@ export default function ItemIngestion({ onSuccess }: Props) {
       if (!text) { toast.error("Couldn't read that page — try the Manual tab"); return }
       const data = await enrichFromText(text)
       if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
-      setPreview({ ...data, source_url: url, image_url: data.image_url || imageUrl || undefined })
+      const resolvedImage = imageUrl || data.image_url || undefined
+      setPreview({ ...data, source_url: url, image_url: resolvedImage })
+      if (!resolvedImage && /amazon\./i.test(url)) {
+        toast("Amazon blocks image fetching — tap the photo icon to add one", { icon: '📷' })
+      }
     } finally {
       setIsAnalyzing(false)
     }
@@ -75,11 +81,8 @@ export default function ItemIngestion({ onSuccess }: Props) {
     }
   }
 
-  async function handleSave() {
-    if (!preview || !preview.name || !preview.category) {
-      toast.error('Name and category are required')
-      return
-    }
+  async function doActualSave() {
+    if (!preview || !preview.name || !preview.category) return
     try {
       const item = await createItem.mutateAsync({
         user_id: userId,
@@ -107,6 +110,18 @@ export default function ItemIngestion({ onSuccess }: Props) {
     }
   }
 
+  async function handleSave() {
+    if (!preview || !preview.name || !preview.category) {
+      toast.error('Name and category are required')
+      return
+    }
+    if (SIZE_CATS.includes(preview.category) && !preview.size && !showSizePrompt) {
+      setShowSizePrompt(true)
+      return
+    }
+    await doActualSave()
+  }
+
   const tabs: Tab[] = ['link', 'photo', 'manual']
 
   return (
@@ -116,7 +131,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
         {tabs.map((t) => (
           <button
             key={t}
-            onClick={() => { setTab(t); setPreview(null) }}
+            onClick={() => { setTab(t); setPreview(null); setShowSizePrompt(false) }}
             className={`flex-1 text-center py-3 font-body font-medium text-[14px] relative capitalize transition-colors ${
               tab === t ? 'text-accent' : 'text-text2'
             }`}
@@ -308,6 +323,19 @@ export default function ItemIngestion({ onSuccess }: Props) {
                   </div>
                 ))}
               </div>
+              {showSizePrompt && (
+                <div className="px-4 py-3 border-t border-border flex items-center gap-3">
+                  <span className="font-body font-medium text-[12px] text-text2 w-14 flex-shrink-0">Size</span>
+                  <input
+                    autoFocus
+                    type="text"
+                    value={preview?.size ?? ''}
+                    onChange={(e) => setPreview((p) => p ? { ...p, size: e.target.value || undefined } : p)}
+                    placeholder="e.g. M, L, 32, 10"
+                    className="flex-1 bg-surface2 border border-border rounded-xl px-3 py-2.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+                  />
+                </div>
+              )}
               <div className="flex gap-2.5 p-4 border-t border-border">
                 <motion.button
                   whileTap={{ scale: 0.97 }}
@@ -315,14 +343,15 @@ export default function ItemIngestion({ onSuccess }: Props) {
                   disabled={createItem.isPending}
                   className="flex-1 h-11 bg-accent text-bg font-body font-medium text-[13px] rounded-[10px]"
                 >
-                  {createItem.isPending ? 'Saving...' : 'Looks right'}
+                  {createItem.isPending ? 'Saving...' : showSizePrompt ? 'Save' : 'Looks right'}
                 </motion.button>
                 <motion.button
                   whileTap={{ scale: 0.97 }}
-                  onClick={() => setPreview(null)}
+                  onClick={showSizePrompt ? doActualSave : () => { setPreview(null); setShowSizePrompt(false) }}
+                  disabled={createItem.isPending}
                   className="flex-1 h-11 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
                 >
-                  Discard
+                  {showSizePrompt ? 'Skip size' : 'Discard'}
                 </motion.button>
               </div>
             </motion.div>

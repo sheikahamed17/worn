@@ -33,6 +33,7 @@ export default function ItemDetail() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   const imgRef = useRef<HTMLInputElement>(null)
   const [uploadingImg, setUploadingImg] = useState(false)
+  const [imgError, setImgError] = useState(false)
   const [showActions, setShowActions] = useState(false)
   const [showEdit, setShowEdit] = useState(false)
   const [editForm, setEditForm] = useState({ name: '', brand: '', size: '', category: '' as Category | '' })
@@ -139,8 +140,8 @@ export default function ItemDetail() {
 
         {/* Hero image — tappable to change/add photo */}
         <button onClick={() => imgRef.current?.click()} disabled={uploadingImg} className="w-full h-[380px] block relative">
-          {item.image_url ? (
-            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover block" />
+          {item.image_url && !imgError ? (
+            <img src={item.image_url} alt={item.name} className="w-full h-full object-cover block" onError={() => setImgError(true)} />
           ) : (
             <div className="w-full h-full bg-surface2 flex flex-col items-center justify-center gap-2">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">

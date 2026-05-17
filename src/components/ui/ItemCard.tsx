@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import WashBadge from './WashBadge'
@@ -10,14 +11,15 @@ interface Props {
 
 export default function ItemCard({ item, onClick }: Props) {
   const navigate = useNavigate()
+  const [imgError, setImgError] = useState(false)
   return (
     <motion.div
       whileTap={{ scale: 0.97 }}
       onClick={onClick ?? (() => navigate(`/item/${item.id}`))}
       className="bg-surface border border-border rounded-2xl overflow-hidden cursor-pointer"
     >
-      {item.image_url ? (
-        <img src={item.image_url} alt={item.name} className="w-full aspect-[3/4] object-cover" />
+      {item.image_url && !imgError ? (
+        <img src={item.image_url} alt={item.name} className="w-full aspect-[3/4] object-cover" onError={() => setImgError(true)} />
       ) : (
         <div className="w-full aspect-[3/4] bg-surface2" />
       )}

@@ -13,7 +13,7 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
   const body = JSON.stringify({
     model,
     messages,
-    max_tokens: 1024,
+    max_tokens: 2048,
     ...(jsonMode && { response_format: { type: 'json_object' } }),
   })
 
@@ -34,8 +34,23 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
   }
 }
 
-const ENRICH_SYSTEM = `You are a fashion metadata extractor. Given product text, extract structured clothing data.
-Return ONLY valid JSON. No markdown. No explanation.
+const ENRICH_SYSTEM = `You are a fashion metadata extractor. Given e-commerce product page text, extract ALL structured style and product data exhaustively.
+Return ONLY valid JSON matching the schema exactly. No markdown. No explanation. No extra keys.
+
+Extraction rules:
+- color: every color variant listed anywhere on the page — e.g. ["Black", "Navy Blue", "Olive Green", "Off White"]
+- material: full fiber composition string — e.g. "83% Cotton, 16% Polyester, 1% Spandex"
+- fit: the primary fit descriptor — Slim Fit, Regular Fit, Relaxed Fit, Oversized, Skinny, Tapered, etc.
+- pattern: Solid, Striped, Checked, Printed, Floral, Abstract, Camouflage, Colourblock, Graphic — null only if unspecified
+- size: size range if listed ("28-42", "XS-3XL"); single size if only one; null only if completely absent
+- care: wash/care instructions verbatim if present
+- style_tags: be EXHAUSTIVE — pull every labelled attribute from the product details / style / specifications section.
+    TOPS & OUTERWEAR must include: sleeve type (Full Sleeve, Half Sleeve, Short Sleeve, Sleeveless, 3/4 Sleeve, Cap Sleeve), neck/collar style (Round Neck, V-Neck, Polo Collar, Crew Neck, Turtleneck, Spread Collar, Button-Down Collar, Hooded, Mandarin Collar, Shirt Collar), closure (Button-Down, Zip, Pullover, Snap), lining, pocket style, weight/fabric feel
+    BOTTOMS must include: rise (High Rise, Mid Rise, Low Rise), leg style (Skinny, Slim, Straight, Regular, Tapered, Flare, Wide Leg, Bootcut, Jogger, Relaxed), closure (Zip Fly, Button Fly, Drawstring, Elastic Waist), pocket count/style, hemline
+    FOOTWEAR must include: shoe type (Sneaker, Running Shoe, Training Shoe, Walking Shoe, Loafer, Derby, Oxford, Moccasin, Boot, Ankle Boot, Sandal, Slipper, Flip Flop), closure (Lace-Up, Slip-On, Velcro, Zip, Buckle), sole type (Rubber, EVA, Foam), toe style (Round Toe, Pointed Toe, Square Toe, Open Toe), cushioning/technology, sport or activity type
+    ALL categories: include brand-specific style/collection name, any labelled occasion attribute, and any other named attribute from the specifications table
+- season: cotton/linen → summer; wool/fleece/heavy knit → winter; medium-weight versatile → all-season; infer don't guess
+- occasion_tags: map precisely — activewear → gym; office shirt → work; going-out dress → party/date; everyday tee → casual
 
 Schema: {
   name: string,
@@ -47,14 +62,13 @@ Schema: {
   size: string | null,
   category: "tops" | "bottoms" | "footwear" | "outerwear" | "accessories",
   style_tags: string[],
-  season: string[],
-  occasion_tags: string[],
-  care: string | null,
-  image_url: string | null
+  season: ("summer" | "winter" | "monsoon" | "all-season")[],
+  occasion_tags: ("work" | "casual" | "formal" | "gym" | "party" | "date" | "travel")[],
+  care: string | null
 }`
 
 export async function enrichFromText(text: string): Promise<Partial<Item> | null> {
-  const raw = await groqChat('llama-3.1-8b-instant', [
+  const raw = await groqChat('llama-3.3-70b-versatile', [
     { role: 'system', content: ENRICH_SYSTEM },
     { role: 'user', content: text },
   ], true)
