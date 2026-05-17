@@ -76,13 +76,14 @@ export async function enrichFromText(text: string): Promise<Partial<Item> | null
   try { return JSON.parse(raw) } catch { return null }
 }
 
-export async function enrichFromPhoto(imageUrl: string): Promise<Partial<Item> | null> {
+export async function enrichFromPhoto(imageUrls: string | string[]): Promise<Partial<Item> | null> {
+  const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls]
   const raw = await groqChat('meta-llama/llama-4-scout-17b-16e-instruct', [
     {
       role: 'user',
       content: [
-        { type: 'image_url', image_url: { url: imageUrl } },
-        { type: 'text', text: `Extract clothing metadata. Return only the JSON schema.\n\n${ENRICH_SYSTEM}` },
+        ...urls.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
+        { type: 'text', text: `Extract clothing metadata from all provided images — combine info across all of them. Return only the JSON schema.\n\n${ENRICH_SYSTEM}` },
       ],
     },
   ], true)

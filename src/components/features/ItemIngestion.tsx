@@ -26,6 +26,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
   const [uploadingImg, setUploadingImg] = useState(false)
   const [preview, setPreview] = useState<Partial<Item> | null>(null)
   const [showSizePrompt, setShowSizePrompt] = useState(false)
+  const [photoThumbs, setPhotoThumbs] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const imgPickerRef = useRef<HTMLInputElement>(null)
   const userId = useAppStore((s) => s.user?.id ?? '')
@@ -57,18 +58,22 @@ export default function ItemIngestion({ onSuccess }: Props) {
     }
   }
 
-  async function handlePhotoUpload(file: File) {
+  async function handlePhotoUpload(files: File[]) {
     setIsAnalyzing(true)
     try {
-      const compressed = await compressImage(file)
-      const ext = compressed.name.split('.').pop() ?? 'jpg'
-      const path = `${userId}/${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
-      if (error) { toast.error('Upload failed'); return }
-      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
-      const data = await enrichFromPhoto(publicUrl)
+      const urls = await Promise.all(files.map(async (file, i) => {
+        const compressed = await compressImage(file)
+        const ext = compressed.name.split('.').pop() ?? 'jpg'
+        const path = `${userId}/${Date.now()}_${i}.${ext}`
+        const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
+        if (error) throw error
+        return supabase.storage.from('item-images').getPublicUrl(path).data.publicUrl
+      }))
+      const data = await enrichFromPhoto(urls)
       if (!data) { toast.error('AI analysis failed'); return }
-      setPreview({ ...data, image_url: publicUrl })
+      setPreview({ ...data, image_url: urls[0] })
+    } catch {
+      toast.error('Upload failed')
     } finally {
       setIsAnalyzing(false)
     }
@@ -140,7 +145,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
         {tabs.map((t) => (
           <button
             key={t}
-            onClick={() => { setTab(t); setPreview(null); setShowSizePrompt(false) }}
+            onClick={() => { setTab(t); setPreview(null); setShowSizePrompt(false); setPhotoThumbs([]) }}
             className={`flex-1 text-center py-3 font-body font-medium text-[14px] relative capitalize transition-colors ${
               tab === t ? 'text-accent' : 'text-text2'
             }`}
@@ -183,18 +188,63 @@ export default function ItemIngestion({ onSuccess }: Props) {
         {/* PHOTO TAB */}
         {tab === 'photo' && (
           <div>
-            <input type="file" accept="image/*" ref={fileRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoUpload(f) }} />
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              ref={fileRef}
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                if (!files.length) return
+                setPhotoThumbs(files.map((f) => URL.createObjectURL(f)))
+                handlePhotoUpload(files)
+              }}
+            />
             <motion.button
               whileTap={{ scale: 0.97 }}
               onClick={() => fileRef.current?.click()}
               disabled={isAnalyzing}
-              className="w-full h-40 bg-surface2 border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-3 mb-6"
+              className="w-full bg-surface2 border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-2.5 mb-3 py-7"
             >
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
                 <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
               </svg>
-              <p className="font-body text-text2 text-[14px]">{isAnalyzing ? 'Analysing...' : 'Tap to upload photo'}</p>
+              <p className="font-body text-text2 text-[14px]">
+                {isAnalyzing ? `Analysing ${photoThumbs.length} photo${photoThumbs.length !== 1 ? 's' : ''}...` : 'Tap to upload photos'}
+              </p>
+              {!isAnalyzing && (
+                <p className="font-body text-text2/50 text-[12px] px-6 text-center">
+                  Select multiple — e.g. product photo + style details screenshot
+                </p>
+              )}
             </motion.button>
+
+            {/* Thumbnails */}
+            {photoThumbs.length > 0 && (
+              <div className="flex gap-2 flex-wrap mb-4">
+                {photoThumbs.map((src, i) => (
+                  <div key={i} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden border border-border flex-shrink-0">
+                    <img src={src} alt="" className="w-full h-full object-cover" />
+                    {isAnalyzing && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {!isAnalyzing && !preview && (
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className="w-[72px] h-[72px] rounded-xl border border-dashed border-border bg-surface2 flex items-center justify-center flex-shrink-0"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-text2">
+                      <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
