@@ -37,11 +37,12 @@ export default function ItemIngestion({ onSuccess }: Props) {
     try {
       const { text, imageUrl } = await scrapeUrl(url)
       if (!text) {
-        toast.error(
-          BLOCKS_SCRAPING.test(url)
-            ? 'This site blocks automatic scraping — use the Manual tab or upload a photo'
-            : "Couldn't read that page — try the Manual tab"
-        )
+        if (BLOCKS_SCRAPING.test(url)) {
+          setTab('photo')
+          toast('This site blocks scraping — screenshot the product and upload it here', { icon: '📷', duration: 5000 })
+        } else {
+          toast.error("Couldn't read that page — try the Manual tab")
+        }
         return
       }
       const data = await enrichFromText(text)
