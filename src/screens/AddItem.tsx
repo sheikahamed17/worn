@@ -13,7 +13,7 @@ export default function AddItem() {
   }
 
   return (
-    <motion.main className="pb-[72px]" {...PAGE}>
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-4">
         <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-text2">

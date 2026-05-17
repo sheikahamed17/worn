@@ -82,7 +82,7 @@ export default function Advisor() {
   }
 
   return (
-    <motion.main className="pb-[72px]" {...PAGE}>
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="px-5 pt-3 pb-5">
         <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] mb-1">Should I buy this?</h1>

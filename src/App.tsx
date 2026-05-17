@@ -17,21 +17,25 @@ import Auth from '@/screens/Auth'
 function AuthenticatedApp() {
   return (
     <div className="min-h-screen bg-bg">
-      <AnimatePresence mode="wait">
-        <Routes>
-          <Route path="/" element={<Navigate to="/home" replace />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/wardrobe" element={<Catalog />} />
-          <Route path="/add" element={<AddItem />} />
-          <Route path="/item/:id" element={<ItemDetail />} />
-          <Route path="/outfits" element={<Outfits />} />
-          <Route path="/outfits/new" element={<OutfitBuilder />} />
-          <Route path="/outfits/:id" element={<OutfitDetail />} />
-          <Route path="/advisor" element={<Advisor />} />
-          <Route path="*" element={<Navigate to="/home" replace />} />
-        </Routes>
-      </AnimatePresence>
       <BottomNav />
+      <div className="lg:ml-[240px]">
+        <div className="lg:max-w-[1280px] lg:mx-auto min-h-screen">
+          <AnimatePresence mode="wait">
+            <Routes>
+              <Route path="/" element={<Navigate to="/home" replace />} />
+              <Route path="/home" element={<Home />} />
+              <Route path="/wardrobe" element={<Catalog />} />
+              <Route path="/add" element={<AddItem />} />
+              <Route path="/item/:id" element={<ItemDetail />} />
+              <Route path="/outfits" element={<Outfits />} />
+              <Route path="/outfits/new" element={<OutfitBuilder />} />
+              <Route path="/outfits/:id" element={<OutfitDetail />} />
+              <Route path="/advisor" element={<Advisor />} />
+              <Route path="*" element={<Navigate to="/home" replace />} />
+            </Routes>
+          </AnimatePresence>
+        </div>
+      </div>
     </div>
   )
 }

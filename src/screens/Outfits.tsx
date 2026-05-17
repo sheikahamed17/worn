@@ -11,7 +11,7 @@ export default function Outfits() {
   const { data: outfits = [], isLoading } = useOutfits()
 
   return (
-    <motion.main className="pb-[72px]" {...PAGE}>
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       <div className="px-5 pt-3 pb-4">
         <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Outfits</h1>
         <p className="font-body text-[13px] text-text2 mt-0.5">{outfits.length} saved</p>
@@ -68,7 +68,7 @@ export default function Outfits() {
       <motion.button
         whileTap={{ scale: 0.95 }}
         onClick={() => navigate('/outfits/new')}
-        className="fixed bottom-[88px] right-5 w-[52px] h-[52px] rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40] text-[28px] font-light leading-none z-30"
+        className="fixed bottom-[88px] right-5 lg:hidden w-[52px] h-[52px] rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40] text-[28px] font-light leading-none z-30"
       >
         +
       </motion.button>

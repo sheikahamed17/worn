@@ -30,7 +30,7 @@ export default function Catalog() {
   })
 
   return (
-    <motion.main className="pb-[72px]" {...PAGE}>
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="px-5 pt-3 pb-4">
         <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Wardrobe</h1>
@@ -93,7 +93,7 @@ export default function Catalog() {
         </div>
       ) : (
         <motion.div
-          className="grid grid-cols-2 gap-3 px-5"
+          className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 px-5"
           variants={{ animate: { transition: { staggerChildren: 0.06 } } }}
           initial="initial"
           animate="animate"
@@ -113,7 +113,7 @@ export default function Catalog() {
       <motion.button
         whileTap={{ scale: 0.95 }}
         onClick={() => navigate('/add')}
-        className="fixed bottom-[88px] right-5 w-[52px] h-[52px] rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40] text-[28px] font-light leading-none z-30"
+        className="fixed bottom-[88px] right-5 lg:bottom-8 lg:right-8 w-[52px] h-[52px] rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40] text-[28px] font-light leading-none z-30 lg:hidden"
       >
         +
       </motion.button>

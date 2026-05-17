@@ -13,7 +13,7 @@ export default function OutfitBuilder() {
   }
 
   return (
-    <motion.main className="pb-[72px]" {...PAGE}>
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="flex items-center gap-3 px-5 pt-3 pb-4">
         <button onClick={() => navigate(-1)} className="text-text2 flex items-center flex-shrink-0">

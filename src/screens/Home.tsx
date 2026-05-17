@@ -57,7 +57,7 @@ export default function Home() {
 
   return (
     <>
-      <motion.main className="pb-[72px]" {...PAGE}>
+      <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
         {/* Header */}
         <div className="px-5 pt-3 pb-4">
           <div className="flex justify-between items-start mb-2.5">

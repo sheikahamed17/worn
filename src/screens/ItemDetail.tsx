@@ -134,7 +134,7 @@ export default function ItemDetail() {
 
   return (
     <>
-      <motion.div className="relative pb-[72px] min-h-screen" {...PAGE}>
+      <motion.div className="relative pb-[72px] lg:pb-10 min-h-screen" {...PAGE}>
         {/* Hidden file input */}
         <input type="file" accept="image/*" ref={imgRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImagePick(f) }} />
 
