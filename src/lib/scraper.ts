@@ -4,6 +4,10 @@ const MAX_CHARS = 6000
 const AMAZON_HOST = /amazon\.(com|in|co\.uk|de|fr|ca|com\.au|co\.jp)/i
 // Amazon product image CDN path — distinct from sprite/icon paths
 const AMAZON_PRODUCT_IMG = /m\.media-amazon\.com\/images\/I\//i
+// Sites that use Akamai/bot-protection — microlink returns 400, so skip it
+const SKIP_MICROLINK = /amazon\.(com|in|co\.uk|de|fr|ca|com\.au|co\.jp)|ajio\.com|myntra\.com|flipkart\.com/i
+// Akamai/bot-protection page signatures — means Jina got blocked
+const BLOCKED_CONTENT = /403 Forbidden|You don't have permission to access|access denied|enable JavaScript and cookies|unusual traffic|I'm not a robot|captcha/i
 
 export interface ScrapeResult {
   text: string
@@ -39,14 +43,15 @@ function extractText(full: string, titlePrefix = ''): string {
 export async function scrapeUrl(url: string): Promise<ScrapeResult> {
   try {
     const isAmazon = AMAZON_HOST.test(url)
+    const skipMl = SKIP_MICROLINK.test(url)
 
     // Fire both in parallel — Jina for text + image list, microlink for og:image
-    // Skip microlink for Amazon: it returns UI sprites, never the product photo
+    // Skip microlink for known bot-protected sites (returns 400/403 causing console errors)
     const [jinaRes, mlRes] = await Promise.allSettled([
       fetch(`https://r.jina.ai/${url}`, {
         headers: { Accept: 'application/json' },
       }),
-      isAmazon ? Promise.reject('skip') : fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`),
+      skipMl ? Promise.reject('skip') : fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`),
     ])
 
     // ── Text + Jina images ──────────────────────────────────────────────────
@@ -60,7 +65,10 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
         const json = await jinaRes.value.json()
         const title: string = json?.data?.title ?? ''
         const content: string = json?.data?.content ?? json?.data?.text ?? ''
-        text = extractText(content, title)
+        // Detect bot-protection pages (Akamai 403) — leave text empty so caller can show specific error
+        if (content && !BLOCKED_CONTENT.test(content.slice(0, 500))) {
+          text = extractText(content, title)
+        }
 
         // images is an object { "https://...": { alt: "..." } }
         const imgs: Record<string, unknown> = json?.data?.images ?? {}

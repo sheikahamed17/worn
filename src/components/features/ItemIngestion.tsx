@@ -13,6 +13,7 @@ type Tab = 'link' | 'photo' | 'manual'
 
 const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
 const SIZE_CATS: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear']
+const BLOCKS_SCRAPING = /ajio\.com|myntra\.com|flipkart\.com/i
 
 interface Props {
   onSuccess: (item: Item) => void
@@ -35,7 +36,14 @@ export default function ItemIngestion({ onSuccess }: Props) {
     setIsAnalyzing(true)
     try {
       const { text, imageUrl } = await scrapeUrl(url)
-      if (!text) { toast.error("Couldn't read that page — try the Manual tab"); return }
+      if (!text) {
+        toast.error(
+          BLOCKS_SCRAPING.test(url)
+            ? 'This site blocks automatic scraping — use the Manual tab or upload a photo'
+            : "Couldn't read that page — try the Manual tab"
+        )
+        return
+      }
       const data = await enrichFromText(text)
       if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
       const resolvedImage = imageUrl || data.image_url || undefined
