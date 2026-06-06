@@ -12,14 +12,15 @@ export function useSuggestion() {
   const { data: weather } = useWeather()
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const suggestion = useAppStore((s) => s.suggestion)
-  const suggestionDate = useAppStore((s) => s.suggestionDate)
   const setSuggestion = useAppStore((s) => s.setSuggestion)
   const setSuggestionDate = useAppStore((s) => s.setSuggestionDate)
   const [isLoading, setIsLoading] = useState(false)
 
   const generate = useCallback(async (force = false) => {
     if (!outfits?.length || !weather) return
-    if (!force && suggestion && suggestionDate === TODAY) return
+    // Read suggestion/date from store directly to avoid stale closure & unstable ref
+    const { suggestion: currSuggestion, suggestionDate } = useAppStore.getState()
+    if (!force && currSuggestion && suggestionDate === TODAY) return
 
     setIsLoading(true)
     try {
@@ -32,17 +33,17 @@ export function useSuggestion() {
         return true
       })
 
+      if (!pool.length) { setIsLoading(false); return }
+
       const sorted = [...pool].sort((a, b) => {
         const aTime = a.last_worn_at ? new Date(a.last_worn_at).getTime() : 0
         const bTime = b.last_worn_at ? new Date(b.last_worn_at).getTime() : 0
         return aTime - bTime
       })
 
-      const candidates = sorted
-        .filter((o) => !o.last_worn_at || new Date(o.last_worn_at).getTime() < weekAgo)
-        .slice(0, 5)
-
-      if (!candidates.length) { setIsLoading(false); return }
+      // Prefer outfits not worn in the last 7 days; fall back to full pool (least-recently-worn first)
+      const fresh = sorted.filter((o) => !o.last_worn_at || new Date(o.last_worn_at).getTime() < weekAgo)
+      const candidates = (fresh.length ? fresh : sorted).slice(0, 5)
 
       const result = await generateSuggestion(
         candidates.map((o) => ({ id: o.id, name: o.name, items: o.items ?? [] })),
@@ -64,7 +65,7 @@ export function useSuggestion() {
     } finally {
       setIsLoading(false)
     }
-  }, [outfits, weather, activeOccasion, suggestion, suggestionDate, setSuggestion, setSuggestionDate])
+  }, [outfits, weather, activeOccasion, setSuggestion, setSuggestionDate])
 
   const refresh = useCallback(() => generate(true), [generate])
 
