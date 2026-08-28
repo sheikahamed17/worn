@@ -68,7 +68,7 @@ Schema: {
 }`
 
 export async function enrichFromText(text: string): Promise<Partial<Item> | null> {
-  const raw = await groqChat('llama-3.3-70b-versatile', [
+  const raw = await groqChat('openai/gpt-oss-120b', [
     { role: 'system', content: ENRICH_SYSTEM },
     { role: 'user', content: text },
   ], true)
@@ -78,7 +78,7 @@ export async function enrichFromText(text: string): Promise<Partial<Item> | null
 
 export async function enrichFromPhoto(imageUrls: string | string[]): Promise<Partial<Item> | null> {
   const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls]
-  const raw = await groqChat('meta-llama/llama-4-scout-17b-16e-instruct', [
+  const raw = await groqChat('qwen/qwen3.6-27b', [
     {
       role: 'user',
       content: [
@@ -100,7 +100,7 @@ export async function generateSuggestion(
     .map((o) => `ID: ${o.id} | Name: ${o.name} | Items: ${(o.items ?? []).map((i) => i.name).join(', ')}`)
     .join('\n')
 
-  const raw = await groqChat('llama-3.3-70b-versatile', [
+  const raw = await groqChat('openai/gpt-oss-120b', [
     {
       role: 'system',
       content: `You are a personal stylist AI. Pick the best outfit for today and explain why briefly.
@@ -128,7 +128,7 @@ export async function analyzeCompatibility(
     .map((i) => `ID:${i.id} | ${i.name} | ${i.brand ?? ''} | ${i.category} | colors:${i.color.join(',')} | occasions:${i.occasion_tags.join(',')}`)
     .join('\n')
 
-  const raw = await groqChat('llama-3.3-70b-versatile', [
+  const raw = await groqChat('openai/gpt-oss-120b', [
     {
       role: 'system',
       content: `You are a wardrobe compatibility analyst. Analyze whether a new item is worth buying.
