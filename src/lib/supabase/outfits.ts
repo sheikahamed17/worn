@@ -1,6 +1,6 @@
 import { supabase } from './client'
 import { incrementWearCount } from './items'
-import type { Outfit, Occasion } from '@/types'
+import type { Item, Outfit, Occasion } from '@/types'
 
 export async function getOutfits(userId: string): Promise<Outfit[]> {
   const { data, error } = await supabase
@@ -9,7 +9,22 @@ export async function getOutfits(userId: string): Promise<Outfit[]> {
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
   if (error) return []
-  return data ?? []
+  const outfits: Outfit[] = data ?? []
+
+  // Hydrate items, the same way getOutfit does for a single row. Without this
+  // every consumer sees `items: undefined`: useSuggestion drops the outfit
+  // outright (`if (!o.items) return false`, so the daily suggestion never
+  // appears) and OutfitCard renders no thumbnails. One batched query, not one
+  // per outfit.
+  const ids = [...new Set(outfits.flatMap((o) => o.item_ids ?? []))]
+  if (!ids.length) return outfits.map((o) => ({ ...o, items: [] }))
+
+  const { data: items } = await supabase.from('items').select('*').in('id', ids)
+  const byId = new Map<string, Item>((items ?? []).map((i: Item) => [i.id, i]))
+  return outfits.map((o) => ({
+    ...o,
+    items: (o.item_ids ?? []).map((id) => byId.get(id)).filter((i): i is Item => Boolean(i)),
+  }))
 }
 
 export async function getOutfit(id: string): Promise<Outfit | null> {
