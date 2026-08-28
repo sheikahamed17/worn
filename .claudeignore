@@ -49,3 +49,6 @@ workbox-*.js
 .env
 .env.local
 .env.*.local
+
+# Playwright MCP scratch output
+.playwright-mcp/

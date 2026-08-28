@@ -1,0 +1,38 @@
+import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
+import { use__RESOURCE__ } from '@/hooks/use__RESOURCE__'
+import Skeleton from '@/components/ui/Skeleton'
+
+const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
+
+export default function __NAME__() {
+  const navigate = useNavigate()
+  const { data: __resource__ = [], isLoading } = use__RESOURCE__()
+
+  return (
+    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
+      {/* Header */}
+      <div className="px-5 pt-3 pb-4">
+        <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">__TITLE__</h1>
+        <p className="font-body text-[13px] text-text2 mt-0.5">{__resource__.length} items</p>
+      </div>
+
+      {/* Body */}
+      <div className="px-5">
+        {isLoading ? (
+          <div className="grid grid-cols-2 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[3/4] rounded-xl" />
+            ))}
+          </div>
+        ) : __resource__.length === 0 ? (
+          <p className="font-body text-[13px] text-text2 text-center py-16">Nothing here yet.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {/* render items */}
+          </div>
+        )}
+      </div>
+    </motion.main>
+  )
+}

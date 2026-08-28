@@ -35,9 +35,9 @@
 ## Quotes + Formatting
 - Single quotes in TypeScript/TSX
 - Double quotes in JSX attributes
-- Semicolons: yes
+- Semicolons: no — the codebase omits them everywhere
 - Indent: 2 spaces
-- Prettier config: default (run before commit)
+- No Prettier in this project. `npm run lint` (ESLint 9 flat config) is the formatter check.
 
 ## Exports
 - Named exports for all components, hooks, and lib functions

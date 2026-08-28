@@ -52,7 +52,12 @@ worn/
 │   │   └── useAppStore.ts      # Zustand: auth, filters, active occasion
 │   └── types/
 │       └── index.ts            # All TypeScript types (Item, Outfit, WearLog, etc.)
-├── .claude/                # Claude Code context (read on demand)
+├── .claude/                # Claude Code config + context
+│   ├── *.md                # Context docs (read on demand)
+│   ├── settings.json       # Shared hooks + permissions (committed)
+│   ├── hooks/              # guard.mjs (PreToolUse), typecheck.mjs (PostToolUse)
+│   ├── agents/             # mobile-ui-reviewer, supabase-migration-auditor
+│   └── skills/             # /new-migration, /new-screen
 ├── .env.local              # Never commit — see .env.example
 ├── .env.example
 ├── .claudeignore

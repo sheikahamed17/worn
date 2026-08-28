@@ -3,3 +3,9 @@
 .env.local
 node_modules
 dist
+
+# Claude Code personal overrides
+.claude/settings.local.json
+
+# Playwright MCP scratch output
+.playwright-mcp/

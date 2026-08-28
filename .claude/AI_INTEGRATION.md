@@ -1,9 +1,16 @@
 # AI Integration — Groq API
 
 ## Models
-- Vision / photo analysis: `meta-llama/llama-4-scout-17b-16e-instruct` (best Groq vision)
-- Text reasoning: `llama-3.3-70b-versatile` (suggestion, advisor, enrichment from text)
-- Fast structured output: `llama-3.1-8b-instant` (simple enrichment, low latency)
+
+> **Groq decommissions models on short notice.** These IDs are the ones live in
+> `src/lib/groq.ts` — that file is the source of truth, this doc follows it.
+> If AI features start returning `404`, see MISTAKES.md #2 before debugging code.
+
+- Text / JSON mode: `openai/gpt-oss-120b` — `enrichFromText`, `generateSuggestion`, `analyzeCompatibility`
+- Vision: `qwen/qwen3.6-27b` — `enrichFromPhoto` only
+
+Retired (do not reuse): `llama-3.3-70b-versatile` (2026-08-16),
+`meta-llama/llama-4-scout-17b-16e-instruct` (2026-07-17), `llama-3.1-8b-instant`.
 
 ## Client Setup (`src/lib/groq.ts`)
 
@@ -14,7 +21,7 @@ const headers = {
   'Content-Type': 'application/json',
 }
 
-async function groqChat(model: string, messages: any[], jsonMode = false) {
+async function groqChat(model: string, messages: unknown[], jsonMode = false) {
   const res = await fetch(GROQ_BASE, {
     method: 'POST',
     headers,
@@ -34,7 +41,7 @@ async function groqChat(model: string, messages: any[], jsonMode = false) {
 
 ## Function: `enrichFromText(text: string): Promise<Partial<Item>>`
 
-Model: `llama-3.1-8b-instant` (fast, cheap)
+Model: `openai/gpt-oss-120b`
 JSON mode: true
 
 ```
@@ -64,7 +71,7 @@ User: {text}
 
 ## Function: `enrichFromPhoto(imageUrl: string): Promise<Partial<Item>>`
 
-Model: `meta-llama/llama-4-scout-17b-16e-instruct`
+Model: `qwen/qwen3.6-27b` (vision — must support `image_url` input)
 JSON mode: true
 
 ```
@@ -89,7 +96,7 @@ messages: [{
 
 ## Function: `generateSuggestion(candidates, weather, occasion): Promise<{outfitId, reasoning}>`
 
-Model: `llama-3.3-70b-versatile`
+Model: `openai/gpt-oss-120b`
 JSON mode: true
 
 ```
@@ -110,7 +117,7 @@ Pick the best outfit for today. Consider weather and occasion.
 
 ## Function: `analyzeCompatibility(candidate, userItems): Promise<AdvisorAnalysis>`
 
-Model: `llama-3.3-70b-versatile`
+Model: `openai/gpt-oss-120b`
 JSON mode: true
 
 ```
@@ -145,7 +152,7 @@ Analyze compatibility. Consider: color theory, style coherence, occasion overlap
 3. Daily suggestion: only pass top 5 candidates, not full outfit catalog
 4. Advisor analysis: pass items as compact strings, not JSON objects
 5. Max 1024 tokens output for all functions above
-6. Use `llama-3.1-8b-instant` for simple enrichment — 10x cheaper than 70b
+6. All three text calls share `openai/gpt-oss-120b`. Only `enrichFromPhoto` needs a separate model, because it is the one call that sends an image — keep that split in mind when swapping IDs.
 
 ## Error Handling
 - Groq rate limit (429): retry once after 2s, then show "AI unavailable" toast

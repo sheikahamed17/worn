@@ -3,11 +3,11 @@
 <!-- Add bugs that cost you >30 min to debug. Max 10 items. -->
 <!-- Format: **Issue** → what went wrong → fix -->
 
-1. **`import.meta.env` TS error** → `tsconfig.app.json` missing `/// <reference types="vite/client" />` or `src/vite-env.d.ts`.
-   Fix: add `src/vite-env.d.ts` with `/// <reference types="vite/client" />`.
+1. **Supabase project paused** → free tier auto-pauses after a stretch of no activity. Auth, DB and storage all fail at once, so it reads as a total outage rather than a config problem.
+   Fix: check the project's status in the Supabase dashboard *before* debugging any code. Restoring it needs no code change. (Hit Aug 2026 — project `worn`, id `oknbougartrczdjjmsnu`.)
 
-2. **Path alias `@/` not resolving** → need both vite.config.ts `resolve.alias` AND tsconfig `paths` + `baseUrl`.
-   Fix: set both; also install `@types/node` for the `path` import in vite.config.ts.
+2. **Groq model decommissioned** → `api.groq.com/openai/v1/chat/completions` starts returning `404` and every AI feature dies. Add Item breaks entirely, because its preview card needs a successful enrichment call.
+   Fix: check Groq's model deprecation page and swap the IDs in `src/lib/groq.ts`. Watch the split — `enrichFromPhoto` sends `image_url` and needs a **vision** model; the other three `groqChat` calls are text/JSON-mode only. (Hit twice: Aug 2026, commit `31529de`.)
 
 ---
 
