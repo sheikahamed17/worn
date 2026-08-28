@@ -3,7 +3,10 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { useItems } from '@/hooks/useItems'
 import { useCreateOutfit } from '@/hooks/useOutfits'
+import { useWeather } from '@/hooks/useWeather'
 import { useAppStore } from '@/store/useAppStore'
+import { composeOutfit } from '@/lib/groq'
+import { cn } from '@/lib/utils'
 import WashBadge from '@/components/ui/WashBadge'
 import type { Item, Outfit, Occasion, Category } from '@/types'
 
@@ -22,6 +25,9 @@ export default function OutfitComposer({ onSuccess }: Props) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [occasions, setOccasions] = useState<Occasion[]>([])
   const [catTab, setCatTab] = useState<Category | 'all'>('all')
+  const { data: weather } = useWeather()
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [reasoning, setReasoning] = useState('')
 
   const selectedItems = selectedIds.map((id) => items.find((i) => i.id === id)).filter(Boolean) as Item[]
   const filteredItems = catTab === 'all' ? items : items.filter((i) => i.category === catTab)
@@ -32,6 +38,25 @@ export default function OutfitComposer({ onSuccess }: Props) {
 
   function toggleOccasion(occ: Occasion) {
     setOccasions((prev) => prev.includes(occ) ? prev.filter((o) => o !== occ) : [...prev, occ])
+  }
+
+  async function handleGenerate() {
+    if (!occasions.length || !weather) return
+    setIsGenerating(true)
+    setReasoning('')
+    try {
+      const result = await composeOutfit(items, occasions, weather)
+      if (!result) {
+        toast.error('Could not compose an outfit from these items')
+        return
+      }
+      setSelectedIds(result.itemIds)
+      // Never clobber a name the user already typed.
+      if (!name.trim()) setName(result.name)
+      setReasoning(result.reasoning)
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   async function handleSave() {
@@ -107,6 +132,29 @@ export default function OutfitComposer({ onSuccess }: Props) {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* AI compose — gated on an occasion, since that is what it composes for */}
+      <div className="px-5 mb-5">
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          onClick={handleGenerate}
+          disabled={!occasions.length || !weather || isGenerating}
+          className={cn(
+            'w-full h-12 rounded-xl border font-body font-medium text-[14px] flex items-center justify-center gap-2 transition-colors',
+            occasions.length && weather
+              ? 'border-accent-border bg-accent-bg text-accent'
+              : 'border-border bg-surface text-text2'
+          )}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          </svg>
+          {isGenerating ? 'Composing...' : occasions.length ? 'Generate for me' : 'Pick an occasion first'}
+        </motion.button>
+        {reasoning && (
+          <p className="font-body text-[12px] text-text2 mt-2.5 leading-relaxed">{reasoning}</p>
+        )}
       </div>
 
       {/* Section divider */}

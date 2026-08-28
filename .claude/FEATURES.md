@@ -38,6 +38,10 @@ Three entry modes, all produce a structured Item object.
 - Select items from catalog (filterable by category)
 - Name the outfit (Cormorant font input, underline style)
 - Tag with occasion(s)
+- **Generate for me** — AI composes an outfit from your wardrobe for the selected
+  occasion(s) and pre-fills the composer (name + items + one-line reasoning).
+  Disabled until an occasion is picked. Skips items in the wash. Nothing is saved
+  until you press Save. See `groq.ts:composeOutfit`.
 - Save → new outfit row + navigate to OutfitDetail
 - Edit existing outfits from OutfitDetail screen
 

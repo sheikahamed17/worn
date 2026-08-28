@@ -6,7 +6,7 @@
 > `src/lib/groq.ts` — that file is the source of truth, this doc follows it.
 > If AI features start returning `404`, see MISTAKES.md #2 before debugging code.
 
-- Text / JSON mode: `openai/gpt-oss-120b` — `enrichFromText`, `generateSuggestion`, `analyzeCompatibility`
+- Text / JSON mode: `openai/gpt-oss-120b` — `enrichFromText`, `generateSuggestion`, `analyzeCompatibility`, `composeOutfit`
 - Vision: `qwen/qwen3.6-27b` — `enrichFromPhoto` only
 
 Retired (do not reuse): `llama-3.3-70b-versatile` (2026-08-16),
@@ -143,6 +143,49 @@ Current wardrobe ({userItems.length} items):
 
 Analyze compatibility. Consider: color theory, style coherence, occasion overlap, redundancy.
 ```
+
+---
+
+## Function: `composeOutfit(items, occasions, weather): Promise<{ itemIds, name, reasoning } | null>`
+
+Model: `openai/gpt-oss-120b`
+JSON mode: true
+
+Powers the "Generate for me" button in Build Outfit. Composes ONE outfit from the
+user's own wardrobe for a chosen occasion, then pre-fills the composer — nothing
+is written to the database until the user presses Save.
+
+```
+System:
+You are a personal stylist. Compose ONE outfit from the wardrobe given.
+
+Rules:
+- Use exactly one "tops", one "bottoms" and one "footwear" item, whenever the wardrobe contains that category.
+- Optionally add at most one "outerwear" and at most one "accessories".
+- Only use ids that appear in the wardrobe list. Never invent an id.
+- Prefer items with a low worn count so neglected pieces get used.
+- The outfit must suit the stated occasion and weather.
+
+Return ONLY the JSON. No markdown. No explanation. No extra fields.
+{ "itemIds": string[], "name": string, "reasoning": string }
+
+User:
+Occasion: {occasions}.
+Weather: {temp}°C, {description}, {city}.
+
+Wardrobe:
+{id | name | category | colors:... | occasions:... | worn:N}
+
+Compose one outfit.
+```
+
+Guarantees enforced in code, not left to the model:
+- `wash_state === 'needs_wash'` items are filtered out **before** the prompt is built,
+  so a dirty item can never be suggested even if the model asks for one.
+- Returned ids are validated against the pool that was actually sent. Unknown ids are
+  dropped; fewer than 2 survivors returns null, since `handleSave` needs 2 items.
+- The pool is capped at 60 items, occasion matches first then least-worn, so a large
+  wardrobe cannot blow up the prompt.
 
 ---
 

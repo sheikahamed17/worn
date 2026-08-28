@@ -157,3 +157,82 @@ Analyze compatibility. Consider: color theory, style coherence, occasion overlap
   if (!raw) return null
   try { return JSON.parse(raw) } catch { return null }
 }
+
+const COMPOSE_SYSTEM = `You are a personal stylist. Compose ONE outfit from the wardrobe given.
+
+Rules:
+- Use exactly one "tops", one "bottoms" and one "footwear" item, whenever the wardrobe contains that category.
+- Optionally add at most one "outerwear" and at most one "accessories".
+- Only use ids that appear in the wardrobe list. Never invent an id.
+- Prefer items with a low worn count so neglected pieces get used.
+- The outfit must suit the stated occasion and weather.
+
+Return ONLY the JSON. No markdown. No explanation. No extra fields.
+{ "itemIds": string[], "name": string, "reasoning": string }
+name: 2-4 words, no quotes.
+reasoning: max 15 words, casual tone, explains why these pieces work together.`
+
+/** Keeps the prompt bounded on large wardrobes: occasion matches first, then least-worn. */
+const COMPOSE_POOL_LIMIT = 60
+
+export async function composeOutfit(
+  items: Item[],
+  occasions: Occasion[],
+  weather: WeatherSnapshot
+): Promise<{ itemIds: string[]; name: string; reasoning: string } | null> {
+  // Wash state is a hard rule, so enforce it here instead of asking the model to.
+  const wearable = items.filter((i) => i.wash_state !== 'needs_wash')
+  if (wearable.length < 2) return null
+
+  const pool = [...wearable]
+    .sort((a, b) => {
+      const aMatch = a.occasion_tags.some((t) => occasions.includes(t)) ? 0 : 1
+      const bMatch = b.occasion_tags.some((t) => occasions.includes(t)) ? 0 : 1
+      return aMatch - bMatch || a.wear_count - b.wear_count
+    })
+    .slice(0, COMPOSE_POOL_LIMIT)
+
+  const itemLines = pool
+    .map(
+      (i) =>
+        `${i.id} | ${i.name} | ${i.category} | colors:${i.color.join('/') || '-'} | occasions:${
+          i.occasion_tags.join('/') || '-'
+        } | worn:${i.wear_count}`
+    )
+    .join('\n')
+
+  const raw = await groqChat('openai/gpt-oss-120b', [
+    { role: 'system', content: COMPOSE_SYSTEM },
+    {
+      role: 'user',
+      content: `Occasion: ${occasions.join(', ')}.
+Weather: ${weather.temp}°C, ${weather.description}, ${weather.city}.
+
+Wardrobe:
+${itemLines}
+
+Compose one outfit.`,
+    },
+  ], true)
+  if (!raw) return null
+
+  try {
+    const parsed = JSON.parse(raw) as { itemIds?: unknown; name?: unknown; reasoning?: unknown }
+    // Validate ids against the real pool - a hallucinated id must never reach the composer.
+    const known = new Set(pool.map((i) => i.id))
+    const itemIds = Array.isArray(parsed.itemIds)
+      ? parsed.itemIds.filter((id): id is string => typeof id === 'string' && known.has(id))
+      : []
+    // handleSave requires at least 2 items, so anything less is not a usable outfit.
+    if (itemIds.length < 2) return null
+
+    const name = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 60) : ''
+    return {
+      itemIds,
+      name: name || 'New outfit',
+      reasoning: typeof parsed.reasoning === 'string' ? parsed.reasoning.trim() : '',
+    }
+  } catch {
+    return null
+  }
+}
