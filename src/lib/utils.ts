@@ -10,6 +10,19 @@ export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+/**
+ * Local YYYY-MM-DD. Use this for any "is it still today?" key.
+ *
+ * `toISOString().slice(0, 10)` looks equivalent but is UTC: east of Greenwich it
+ * returns yesterday's date until the UTC day catches up (05:30 local in IST), so
+ * day-scoped caches roll over at the wrong hour.
+ */
+export function localDateKey(d = new Date()): string {
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
+
 export function daysAgo(date: string): string {
   const diff = Date.now() - new Date(date).getTime()
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))

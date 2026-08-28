@@ -3,9 +3,8 @@ import { useOutfits } from './useOutfits'
 import { useWeather } from './useWeather'
 import { useAppStore } from '@/store/useAppStore'
 import { generateSuggestion } from '@/lib/groq'
+import { localDateKey } from '@/lib/utils'
 import type { DailySuggestion } from '@/types'
-
-const TODAY = new Date().toISOString().slice(0, 10)
 
 export function useSuggestion() {
   const { data: outfits } = useOutfits()
@@ -18,9 +17,12 @@ export function useSuggestion() {
 
   const generate = useCallback(async (force = false) => {
     if (!outfits?.length || !weather) return
+    // Computed per call, not at module scope: an installed PWA can stay alive
+    // across midnight, and a date captured at load would never advance.
+    const today = localDateKey()
     // Read suggestion/date from store directly to avoid stale closure & unstable ref
     const { suggestion: currSuggestion, suggestionDate } = useAppStore.getState()
-    if (!force && currSuggestion && suggestionDate === TODAY) return
+    if (!force && currSuggestion && suggestionDate === today) return
 
     setIsLoading(true)
     try {
@@ -60,7 +62,7 @@ export function useSuggestion() {
           occasion: activeOccasion === 'all' ? 'casual' : activeOccasion,
         }
         setSuggestion(daily)
-        setSuggestionDate(TODAY)
+        setSuggestionDate(today)
       }
     } finally {
       setIsLoading(false)

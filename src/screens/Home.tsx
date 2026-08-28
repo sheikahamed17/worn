@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAppStore } from '@/store/useAppStore'
 import { useWeather } from '@/hooks/useWeather'
 import { useSuggestion } from '@/hooks/useSuggestion'
@@ -8,15 +9,21 @@ import { useOutfits } from '@/hooks/useOutfits'
 import { useLogWear } from '@/hooks/useOutfits'
 import OccasionFilter from '@/components/ui/OccasionFilter'
 import DailySuggestion from '@/components/features/DailySuggestion'
+import WeatherOverrideSheet from '@/components/features/WeatherOverrideSheet'
 import { daysAgo } from '@/lib/utils'
+import { getWeatherOverride, setWeatherOverride } from '@/lib/weather'
 import { signOut } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
+import type { WeatherSnapshot } from '@/types'
 
 const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
 
 export default function Home() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [showMenu, setShowMenu] = useState(false)
+  const [showWeather, setShowWeather] = useState(false)
+  const [isManualWeather, setIsManualWeather] = useState(() => getWeatherOverride() !== null)
   const user = useAppStore((s) => s.user)
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const setActiveOccasion = useAppStore((s) => s.setActiveOccasion)
@@ -29,7 +36,9 @@ export default function Home() {
 
   const firstName = user?.email?.split('@')[0] ?? 'there'
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  // The small hours are still "evening" to a person who is awake at 00:34.
+  const greeting =
+    hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const today = new Date()
   const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' })
 
@@ -55,6 +64,15 @@ export default function Home() {
     }
   }
 
+  function handleWeatherSave(snapshot: WeatherSnapshot | null) {
+    setWeatherOverride(snapshot)
+    setIsManualWeather(snapshot !== null)
+    // The weather query caches for an hour, so it will not notice the override
+    // on its own — and the daily suggestion reads weather straight from it.
+    queryClient.invalidateQueries({ queryKey: ['weather'] })
+    toast.success(snapshot ? 'Weather updated' : 'Back to automatic weather')
+  }
+
   return (
     <>
       <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
@@ -75,13 +93,20 @@ export default function Home() {
             </button>
           </div>
           {weather && (
-            <div className="inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2">
+            <button
+              onClick={() => setShowWeather(true)}
+              className="inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 active:bg-surface"
+            >
               <svg viewBox="0 0 14 14" fill="currentColor" className="w-3.5 h-3.5 text-warning">
                 <circle cx="7" cy="7" r="3"/>
                 <path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.93 2.93l1.06 1.06M10.01 10.01l1.06 1.06M2.93 11.07l1.06-1.06M10.01 3.99l1.06-1.06" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
               </svg>
               {weather.city} · {weather.temp}°C · {weather.description}
-            </div>
+              {isManualWeather && <span className="text-accent">· set by you</span>}
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="ml-0.5 opacity-60">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
           )}
         </div>
 
@@ -143,6 +168,14 @@ export default function Home() {
           </>
         )}
       </AnimatePresence>
+
+      <WeatherOverrideSheet
+        isOpen={showWeather}
+        onClose={() => setShowWeather(false)}
+        current={weather}
+        isManual={isManualWeather}
+        onSave={handleWeatherSave}
+      />
     </>
   )
 }
