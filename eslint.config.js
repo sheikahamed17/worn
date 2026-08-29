@@ -65,7 +65,7 @@ export default tseslint.config(
   },
   // Claude Code hook scripts: plain Node, not app code — but still worth parsing.
   {
-    files: ['.claude/**/*.mjs'],
+    files: ['.claude/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
     rules: { 'no-restricted-globals': 'off' },
   }
