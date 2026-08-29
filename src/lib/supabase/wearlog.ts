@@ -58,3 +58,20 @@ export async function rateWearLog(logId: string, rating: number): Promise<void> 
   const { error } = await supabase.from('wear_logs').update({ rating }).eq('id', logId)
   if (error) throw error
 }
+
+/**
+ * Every wear log since `sinceIso`, for the health dashboard's 30-day tallies.
+ *
+ * Separate from getWearLogs because that one is capped at 20 rows for an outfit's
+ * history panel - far too few to count usage across a whole wardrobe.
+ */
+export async function getWearLogsSince(userId: string, sinceIso: string): Promise<WearLog[]> {
+  const { data, error } = await supabase
+    .from('wear_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .gte('worn_at', sinceIso)
+    .order('worn_at', { ascending: false })
+  if (error) return []
+  return data ?? []
+}

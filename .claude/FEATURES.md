@@ -149,11 +149,32 @@ Given candidate item + user's full item catalog:
 
 ## Later (Phase 6+)
 
-### Wardrobe Health Dashboard
-- Underused items (wear_count = 0, age > 30 days)
-- Overused items (wear_count > 10 in 30 days)
-- Category gaps (no footwear for formal, no outerwear, etc.)
-- Wash queue: items needing wash count
+### Wardrobe Health Dashboard — built
+`/health`, reached from a button in the Wardrobe header. BottomNav stays at four
+tabs; a fifth is too tight at 390px.
+
+Rules live in `lib/wardrobeHealth.ts` as one pure function, `buildHealthReport`,
+so they can be tested directly instead of through a rendered screen. `now` is a
+parameter for the same reason.
+
+- **Needs washing**: `wash_state === 'needs_wash'`
+- **Never worn**: `wear_count === 0` AND owned longer than 30 days. The age gate
+  matters — something bought last week has not had a fair chance to be worn.
+- **Overused**: more than 10 wears in 30 days, counted by tallying `item_ids`
+  across `wear_logs`. Not `item.wear_count`, which is a lifetime total and cannot
+  answer a windowed question. Skipped logs do not count.
+- **Gaps**: for each occasion the wardrobe actually uses (one appearing on at
+  least one item), check there is at least one `tops`, `bottoms` and `footwear`
+  tagged with it. Plus a wardrobe-wide check for zero outerwear. Occasions you
+  never dress for are deliberately not reported — telling someone with no
+  gym-tagged items that they lack gym shoes is noise, not a finding.
+  FEATURES.md originally said only "no footwear for formal, no outerwear, etc.";
+  this is the concrete rule chosen for it.
+
+Uses `getWearLogsSince` rather than `getWearLogs`, which is capped at 20 rows for
+an outfit's history panel and far too few to count across a wardrobe.
+
+A wardrobe with nothing wrong says so, rather than showing four empty cards.
 
 ### Calendar-Aware Suggestions
 - Google Calendar integration (OAuth)

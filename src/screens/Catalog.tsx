@@ -32,9 +32,20 @@ export default function Catalog() {
   return (
     <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
-      <div className="px-5 pt-3 pb-4">
-        <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Wardrobe</h1>
-        <p className="font-body text-[13px] text-text2 mt-0.5">{items.length} items</p>
+      <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-4">
+        <div>
+          <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Wardrobe</h1>
+          <p className="font-body text-[13px] text-text2 mt-0.5">{items.length} items</p>
+        </div>
+        <button
+          onClick={() => navigate('/health')}
+          className="flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Health
+        </button>
       </div>
 
       {/* Search */}
