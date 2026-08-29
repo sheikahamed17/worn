@@ -118,16 +118,32 @@ Given candidate item + user's full item catalog:
   - Chennai default coords: lat=12.9716, lon=80.2209
   - Cache key: `worn_weather_{date}` in localStorage
 
-### Outfit Rating + Skip Tracking
-- After tapping "Wearing this": optional star rating (1-5) shown after 30s
-  - Non-blocking — dismissible
+### Outfit Rating + Skip Tracking — built
+- Star rating (1-5) is asked for on the **next app open**, not 30s after tapping
+  "Wearing this". Thirty seconds in you have picked an outfit but not worn it, so
+  the answer would measure the pick rather than the day.
+- `getPendingRating` (`lib/supabase/wearlog.ts`) returns the most recent wear_log
+  that is unrated, not skipped, and worn between **4 and 48 hours ago**. The lower
+  bound stops it asking about a pick from minutes ago; the upper bound keeps the
+  memory fresh and lets a wear survive until the next morning.
+- `RatingPrompt` renders above the suggestion card on Home and returns null when
+  nothing is pending. Dismissals are kept in localStorage (`worn_rating_dismissed`,
+  last 20 ids) — declining is not a signal worth storing.
 - Skip = implicit negative signal (stored in wear_log.skipped)
+- This is what finally populates the ★ tile on OutfitDetail, which could never
+  show anything but — while nothing wrote a rating.
 - Future: use rating + skip signals to reorder suggestion candidates
 
-### Wishlist State Machine
-- Wishlist screen (accessible from Advisor, not in main nav)
+### Wishlist State Machine — built
+- Wishlist screen at `/wishlist`, reached from the Advisor header (not in BottomNav)
 - States: Considering → Bought (auto-add to catalog) | Skipped
-- "I Bought It!" on advisor result → status='bought' → redirect to confirm Item add flow
+- "I bought it" calls `convertToBought`, which creates the Item and navigates to it
+- "Skip" calls `updateWishlistStatus` — that function existed from the start but had
+  no caller until this screen, so wishlist rows were write-only
+- Advisor's own save paths invalidate the `['wishlist', userId]` query, otherwise the
+  count in its header goes stale
+- `wishlist.skip_reason` exists in the schema but is unused; asking why you skipped
+  is a separate feature
 
 ---
 

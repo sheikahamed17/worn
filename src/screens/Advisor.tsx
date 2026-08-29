@@ -7,6 +7,8 @@ import Skeleton from '@/components/ui/Skeleton'
 import { compressImage } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
 import { useAppStore } from '@/store/useAppStore'
+import { useQueryClient } from '@tanstack/react-query'
+import { useWishlist } from '@/hooks/useWishlist'
 import { createWishlistItem } from '@/lib/supabase/wishlist'
 import { convertToBought } from '@/lib/supabase/wishlist'
 import toast from 'react-hot-toast'
@@ -23,7 +25,11 @@ export default function Advisor() {
   const fileRef = useRef<HTMLInputElement>(null)
   const { analyze, candidate, analysis, isLoading, reset } = useAdvisor()
   const { data: items = [] } = useItems()
+  const { data: wishlist = [] } = useWishlist()
+  const queryClient = useQueryClient()
   const userId = useAppStore((s) => s.user?.id ?? '')
+
+  const considering = wishlist.filter((w) => w.status === 'considering').length
 
   async function handleAnalyzeUrl() {
     if (!url.trim()) return
@@ -53,6 +59,9 @@ export default function Advisor() {
         analysis,
         status: 'considering',
       })
+      // These writes bypass the wishlist mutations, so the cached list (and the
+      // count in the header) would otherwise stay stale until a remount.
+      queryClient.invalidateQueries({ queryKey: ['wishlist', userId] })
       toast.success('Saved to wishlist!')
     } catch {
       toast.error('Failed to save')
@@ -74,6 +83,8 @@ export default function Advisor() {
         status: 'considering',
       })
       const item = await convertToBought(wishItem.id, userId)
+      queryClient.invalidateQueries({ queryKey: ['wishlist', userId] })
+      queryClient.invalidateQueries({ queryKey: ['items', userId] })
       toast.success('Added to wardrobe!')
       navigate(`/item/${item.id}`)
     } catch {
@@ -83,10 +94,22 @@ export default function Advisor() {
 
   return (
     <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
-      {/* Header */}
-      <div className="px-5 pt-3 pb-5">
-        <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] mb-1">Should I buy this?</h1>
-        <p className="font-body text-[13px] text-text2">Check before you spend</p>
+      {/* Header — the wishlist lives here rather than in BottomNav (FEATURES.md) */}
+      <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-5">
+        <div>
+          <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] mb-1">Should I buy this?</h1>
+          <p className="font-body text-[13px] text-text2">Check before you spend</p>
+        </div>
+        <button
+          onClick={() => navigate('/wishlist')}
+          className="flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/>
+          </svg>
+          Wishlist
+          {considering > 0 && <span className="text-accent font-medium">{considering}</span>}
+        </button>
       </div>
 
       {/* Input mode selector */}

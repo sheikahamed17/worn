@@ -12,6 +12,7 @@ import Outfits from '@/screens/Outfits'
 import OutfitBuilder from '@/screens/OutfitBuilder'
 import OutfitDetail from '@/screens/OutfitDetail'
 import Advisor from '@/screens/Advisor'
+import Wishlist from '@/screens/Wishlist'
 import Auth from '@/screens/Auth'
 
 function AuthenticatedApp() {
@@ -31,6 +32,7 @@ function AuthenticatedApp() {
               <Route path="/outfits/new" element={<OutfitBuilder />} />
               <Route path="/outfits/:id" element={<OutfitDetail />} />
               <Route path="/advisor" element={<Advisor />} />
+              <Route path="/wishlist" element={<Wishlist />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>
           </AnimatePresence>

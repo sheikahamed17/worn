@@ -9,6 +9,7 @@ import { useOutfits } from '@/hooks/useOutfits'
 import { useLogWear } from '@/hooks/useOutfits'
 import OccasionFilter from '@/components/ui/OccasionFilter'
 import DailySuggestion from '@/components/features/DailySuggestion'
+import RatingPrompt from '@/components/features/RatingPrompt'
 import WeatherOverrideSheet from '@/components/features/WeatherOverrideSheet'
 import { daysAgo } from '@/lib/utils'
 import { getWeatherOverride, setWeatherOverride } from '@/lib/weather'
@@ -112,6 +113,9 @@ export default function Home() {
 
         {/* Occasion filter */}
         <OccasionFilter value={activeOccasion} onChange={setActiveOccasion} />
+
+        {/* Yesterday's wear, if it still needs a rating. Renders null when there is none. */}
+        <RatingPrompt />
 
         {/* Daily suggestion */}
         <DailySuggestion suggestion={suggestion} isLoading={isLoading} onWear={handleWear} onSkip={refresh} />
