@@ -104,6 +104,7 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
 
 const ENRICH_SYSTEM = `You are a fashion metadata extractor. Given e-commerce product page text, extract ALL structured style and product data exhaustively.
 Return ONLY valid JSON matching the schema exactly. No markdown. No explanation. No extra keys.
+Write every colour and style_tag in Title Case, exactly as spelled below.
 
 Extraction rules:
 - color: every color variant listed anywhere on the page — e.g. ["Black", "Navy Blue", "Olive Green", "Off White"]
@@ -119,6 +120,51 @@ Extraction rules:
     ALL categories: include brand-specific style/collection name, any labelled occasion attribute, and any other named attribute from the specifications table
 - season: cotton/linen → summer; wool/fleece/heavy knit → winter; medium-weight versatile → all-season; infer don't guess
 - occasion_tags: map precisely — activewear → gym; office shirt → work; going-out dress → party/date; everyday tee → casual
+
+Schema: {
+  name: string,
+  brand: string | null,
+  color: string[],
+  pattern: string | null,
+  material: string | null,
+  fit: string | null,
+  size: string | null,
+  category: "tops" | "bottoms" | "footwear" | "outerwear" | "accessories",
+  style_tags: string[],
+  season: ("summer" | "winter" | "monsoon" | "all-season")[],
+  occasion_tags: ("work" | "casual" | "formal" | "gym" | "party" | "date" | "travel")[],
+  care: string | null
+}`
+
+/**
+ * Photo-specific system prompt.
+ *
+ * ENRICH_SYSTEM is written for e-commerce page text and spends much of its budget
+ * on things a photograph cannot contain: colour variants "listed anywhere on the
+ * page", size ranges, care instructions verbatim, and attributes pulled from a
+ * specifications table. For a photo those lines are dead weight, and the free tier
+ * allows only ~7-8k input tokens per minute against ~1,800 per image.
+ *
+ * What is kept is what helps most with an image: the controlled vocabulary for
+ * attributes that ARE visible - sleeve, neck, closure, leg shape, shoe type - plus
+ * the schema and the JSON-only instruction (MISTAKES.md #4).
+ */
+const ENRICH_PHOTO_SYSTEM = `You are a fashion metadata extractor. Describe the garment in the image(s).
+Return ONLY valid JSON matching the schema exactly. No markdown. No explanation. No extra keys.
+
+Rules:
+- Describe only what is visible. Use null rather than guessing.
+- color: the colours shown, most prominent first. Be specific - "Navy Blue" not "blue", "Off White" not "white".
+- pattern: Solid, Striped, Checked, Printed, Floral, Abstract, Camouflage, Colourblock, Graphic.
+- fit: Slim Fit, Regular Fit, Relaxed Fit, Oversized, Skinny, Tapered.
+- material: only if the weave or texture makes it obvious (denim, leather, knit, linen).
+- size / care: almost never visible in a photo - null unless a label is legible.
+- style_tags: name every visible construction detail, using these words:
+    TOPS & OUTERWEAR: sleeve (Full Sleeve, Half Sleeve, Short Sleeve, Sleeveless), neck or collar (Round Neck, V-Neck, Polo Collar, Crew Neck, Turtleneck, Spread Collar, Button-Down Collar, Hooded, Mandarin Collar), closure (Button-Down, Zip, Pullover), pockets, hood, lining
+    BOTTOMS: rise (High Rise, Mid Rise, Low Rise), leg (Skinny, Slim, Straight, Regular, Tapered, Flare, Wide Leg, Bootcut, Jogger), closure (Zip Fly, Button Fly, Drawstring, Elastic Waist), pockets, hem
+    FOOTWEAR: type (Sneaker, Running Shoe, Loafer, Derby, Oxford, Boot, Ankle Boot, Sandal, Slipper, Flip Flop), closure (Lace-Up, Slip-On, Velcro, Zip, Buckle), sole, toe shape
+- season: infer from the garment itself, not just fabric - tees/shorts/sandals -> summer; coats/knitwear/boots -> winter; shirts/jeans/trainers -> all-season.
+- occasion_tags: activewear -> gym; tailored or office -> work; going-out -> party/date; everyday -> casual.
 
 Schema: {
   name: string,
@@ -151,7 +197,9 @@ export async function enrichFromPhoto(imageUrls: string | string[]): Promise<Par
       role: 'user',
       content: [
         ...urls.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
-        { type: 'text', text: `Extract clothing metadata from all provided images — combine info across all of them. Return only the JSON schema.\n\n${ENRICH_SYSTEM}` },
+        { type: 'text', text: `Extract clothing metadata from the image(s). Combine information across all of them into one item.
+
+${ENRICH_PHOTO_SYSTEM}` },
       ],
     },
   ], true)
