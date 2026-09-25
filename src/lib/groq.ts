@@ -3,11 +3,69 @@ import type { Item, AdvisorAnalysis, Outfit, WeatherSnapshot, Occasion } from '@
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1/chat/completions'
 
+/** Groq's retry-after is the earliest safe moment; a little slack avoids a second 429. */
+const RETRY_PADDING = 1.15
+/** Beyond this the spinner is worse than an honest failure. */
+const MAX_RETRY_WAIT_MS = 15_000
+
+export type GroqFailure = 'rate-limited' | 'model-gone' | 'bad-image' | 'network' | 'unknown'
+
+/**
+ * Why the most recent call failed, so the UI can say something true instead of a
+ * blanket "AI analysis failed". Module-level state is safe enough here: the app
+ * runs one enrichment at a time behind a spinner, and callers read it immediately
+ * after awaiting a null.
+ */
+let lastFailure: GroqFailure = 'unknown'
+export const getLastGroqFailure = (): GroqFailure => lastFailure
+
+/** Human-readable, already suited to a toast. */
+export function groqFailureMessage(f: GroqFailure = lastFailure): string {
+  switch (f) {
+    case 'rate-limited': return 'Too many AI requests just now - wait a few seconds and try again'
+    case 'model-gone':   return 'The AI model is unavailable - this needs a code update'
+    case 'bad-image':    return "Couldn't read that image - try a different photo"
+    case 'network':      return 'Could not reach the AI service - check your connection'
+    default:             return 'AI analysis failed'
+  }
+}
+
 function headers() {
   return {
     'Authorization': `Bearer ${import.meta.env.VITE_GROQ_API_KEY}`,
     'Content-Type': 'application/json',
   }
+}
+
+/**
+ * Every failure here returns null, because callers degrade gracefully on null.
+ * But null on its own is undiagnosable: a decommissioned model, an expired key,
+ * an unreachable image and a network drop all look identical from the UI, which
+ * is how a dead model once went unnoticed for days. So each path says why, to the
+ * console, before returning.
+ */
+async function fail(reason: string, model: string, res?: Response): Promise<null> {
+  let detail = ''
+  if (res) {
+    // Groq puts the useful part in error.message - "model does not exist",
+    // "failed to retrieve media", "invalid api key".
+    const body = await res.json().catch(() => null)
+    const msg: string = body?.error?.message ?? ''
+    detail = msg ? ` - ${msg}` : ''
+    lastFailure =
+      res.status === 429 ? 'rate-limited'
+      : res.status === 404 || body?.error?.code === 'model_decommissioned' ? 'model-gone'
+      : /retrieve media|invalid image/i.test(msg) ? 'bad-image'
+      : 'unknown'
+    console.error(`[groq] ${reason} (model ${model}, HTTP ${res.status})${detail}`)
+    if (res.status === 404 || body?.error?.code === 'model_decommissioned') {
+      console.error('[groq] That model id is gone. Run `npm run check:models`, then update src/lib/models.json.')
+    }
+    return null
+  }
+  if (reason.startsWith('network error')) lastFailure = 'network'
+  console.error(`[groq] ${reason} (model ${model})`)
+  return null
 }
 
 async function groqChat(model: string, messages: unknown[], jsonMode = false): Promise<string | null> {
@@ -21,17 +79,26 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
   try {
     const res = await fetch(GROQ_BASE, { method: 'POST', headers: headers(), body })
     if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 2000))
+      // Groq says exactly how long to wait. A fixed 2s guess is usually too short -
+      // the free tier's token budget often needs ~10s - so the retry failed too and
+      // the caller saw a bare null.
+      const askedSec = Number(res.headers.get('retry-after'))
+      const waitMs = Math.ceil((Number.isFinite(askedSec) && askedSec > 0 ? askedSec : 2) * 1000 * RETRY_PADDING)
+      if (waitMs > MAX_RETRY_WAIT_MS) {
+        return fail(`rate limited, need to wait ${Math.round(waitMs / 1000)}s - too long to hold the UI`, model, res)
+      }
+      console.warn(`[groq] rate limited, retrying in ${Math.round(waitMs / 1000)}s (model ${model})`)
+      await new Promise((r) => setTimeout(r, waitMs))
       const retry = await fetch(GROQ_BASE, { method: 'POST', headers: headers(), body })
-      if (!retry.ok) return null
+      if (!retry.ok) return fail('rate limited, retry also failed', model, retry)
       const d = await retry.json()
-      return d.choices?.[0]?.message?.content ?? null
+      return d.choices?.[0]?.message?.content ?? fail('empty response after retry', model)
     }
-    if (!res.ok) return null
+    if (!res.ok) return fail('request rejected', model, res)
     const d = await res.json()
-    return d.choices?.[0]?.message?.content ?? null
-  } catch {
-    return null
+    return d.choices?.[0]?.message?.content ?? fail('response had no content', model)
+  } catch (err) {
+    return fail(`network error: ${err instanceof Error ? err.message : String(err)}`, model)
   }
 }
 

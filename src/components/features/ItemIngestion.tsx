@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { scrapeUrl } from '@/lib/scraper'
-import { enrichFromText, enrichFromPhoto } from '@/lib/groq'
+import { enrichFromText, enrichFromPhoto, groqFailureMessage } from '@/lib/groq'
 import { useCreateItem } from '@/hooks/useItems'
 import { compressImage } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
@@ -70,7 +70,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
         return supabase.storage.from('item-images').getPublicUrl(path).data.publicUrl
       }))
       const data = await enrichFromPhoto(urls)
-      if (!data) { toast.error('AI analysis failed'); return }
+      if (!data) { toast.error(groqFailureMessage()); return }
       setPreview({ ...data, image_url: urls[0] })
     } catch {
       toast.error('Upload failed')
