@@ -6,8 +6,8 @@
 1. **Supabase project paused** → free tier auto-pauses after a stretch of no activity. Auth, DB and storage all fail at once, so it reads as a total outage rather than a config problem.
    Fix: check the project's status in the Supabase dashboard *before* debugging any code. Restoring it needs no code change. (Hit Aug 2026 — project `worn`, id `oknbougartrczdjjmsnu`.)
 
-2. **Groq model decommissioned** → `api.groq.com/openai/v1/chat/completions` starts returning `404` and every AI feature dies. Add Item breaks entirely, because its preview card needs a successful enrichment call.
-   Fix: check Groq's model deprecation page and swap the IDs in `src/lib/groq.ts`. Watch the split — `enrichFromPhoto` sends `image_url` and needs a **vision** model; the other three `groqChat` calls are text/JSON-mode only. (Hit twice: Aug 2026, commit `31529de`.)
+2. **Groq model decommissioned** → calls start returning `404` and the AI features that use that model die. If only *photo* upload breaks it is the vision model; if everything breaks it is the text one.
+   Fix: run `npm run check:models` — it names the dead id in seconds — then edit **`src/lib/models.json`**, which every call site reads. Watch the split: `enrichFromPhoto` sends `image_url` and needs a **vision** model; the other four `groqChat` calls are text/JSON-mode only and `openai/gpt-oss-*` rejects image parts outright. Groq also renames rather than deprecates — `qwen3.6-27b` simply became `qwen3.8-27b` with no notice. (Hit three times: Aug 2026 ×2, Sep 2026 commit `ebe029e`.)
 
 ---
 
@@ -22,8 +22,8 @@
 5. **Vite env vars not available** → using `process.env` instead of `import.meta.env`.
    Fix: always use `import.meta.env.VITE_*` — Vite does not expose `process.env`.
 
-6. **PWA not updating on deploy** → service worker caches old assets.
-   Fix: vite-plugin-pwa auto-handles this with `registerType: 'autoUpdate'` — ensure this is set in vite.config.ts.
+6. **PWA serving a stale bundle after deploy** → `registerType: 'autoUpdate'` updates on the *next* visit, not the current one, so a just-shipped fix can look like it did not work at all. Verify the deployed bundle before assuming the fix failed: fetch the live `/assets/index-*.js` and grep it for the change.
+   Fix: hard refresh (Ctrl+Shift+R), or fully close and reopen the installed PWA.
 
 7. **Tailwind classes not applied** → custom colors in tailwind.config.ts not picked up.
    Fix: use full hex values in config, not CSS variables. Tailwind cannot read var(--x) at build time.
@@ -34,5 +34,5 @@
 9. **Supabase storage URL expiring** → using signed URLs for public bucket.
    Fix: `item-images` bucket is public — use `getPublicUrl()` not `createSignedUrl()`.
 
-10. **Open-Meteo CORS** → calling directly from browser works fine (no key, no CORS issue).
-    Note: no API key needed. No proxy needed. Just fetch directly.
+10. **Groq rate limit mistaken for a hard failure** → the free tier allows ~7-8k input tokens per minute. A photo enrichment sends the whole `ENRICH_SYSTEM` prompt plus the image, about 2,843 tokens, so roughly **two photos a minute** exhausts it. Several uploads at once, or a retry after any failure, hits it immediately and the UI reports a permanent-sounding error for something transient.
+    Fix: on `429`, honour Groq's `retry-after` header rather than guessing — it usually asks for 4-11s, so the old hardcoded 2s retry always failed too. Already handled in `groqChat`; if AI calls fail in bursts, check the console for `[groq] rate limited` before suspecting anything else. (Sep 2026, commit `2cd5d42`.)
