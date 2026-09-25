@@ -7,9 +7,9 @@
 > If AI features start returning `404`, see MISTAKES.md #2 before debugging code.
 
 - Text / JSON mode: `openai/gpt-oss-120b` — `enrichFromText`, `generateSuggestion`, `analyzeCompatibility`, `composeOutfit`
-- Vision: `qwen/qwen3.6-27b` — `enrichFromPhoto` only
+- Vision: `qwen/qwen3.8-27b` — `enrichFromPhoto` only
 
-Retired (do not reuse): `llama-3.3-70b-versatile` (2026-08-16),
+Retired (do not reuse): `qwen/qwen3.6-27b` (2026-09), `llama-3.3-70b-versatile` (2026-08-16),
 `meta-llama/llama-4-scout-17b-16e-instruct` (2026-07-17), `llama-3.1-8b-instant`.
 
 ## Client Setup (`src/lib/groq.ts`)
@@ -71,7 +71,7 @@ User: {text}
 
 ## Function: `enrichFromPhoto(imageUrl: string): Promise<Partial<Item>>`
 
-Model: `qwen/qwen3.6-27b` (vision — must support `image_url` input)
+Model: `qwen/qwen3.8-27b` (vision — must support `image_url` input)
 JSON mode: true
 
 ```
