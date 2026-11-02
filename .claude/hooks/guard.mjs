@@ -59,11 +59,10 @@ check(
   'CLAUDE.md: all AI calls go through `src/lib/groq.ts`. Components must not reach Groq directly.'
 )
 
-// Type-only imports are fine; a runtime import or a hand-rolled client is not.
 check(
   isComponent,
-  /createClient\s*\(|^import (?!type )[^\n]*['"]@supabase\/supabase-js['"]/m,
-  'CLAUDE.md: all Supabase access goes through `src/lib/supabase/`. Components must not build their own client.'
+  /fetch\(\s*[`'"]\/api\//,
+  'CLAUDE.md: all data access goes through `src/lib/data/` (via `apiFetch`/`apiJson` in `src/lib/api.ts`). Components must not call the Worker directly.'
 )
 
 check(

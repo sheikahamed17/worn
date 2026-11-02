@@ -7,6 +7,16 @@ worn/
 ├── public/
 │   ├── icons/              # PWA icons (192, 512px)
 │   └── manifest.json       # PWA manifest
+├── worker/                 # Cloudflare Worker — /api/* only; static files never reach it
+│   ├── index.ts            # Router; every route except /api/login needs a verified user
+│   ├── auth.ts             # Verifies the Cloudflare Access token (jose)
+│   ├── data.ts             # D1: generic table routes + atomic wear counters
+│   ├── images.ts           # R2: photo upload + private serving
+│   ├── groq.ts             # Groq proxy — holds GROQ_API_KEY, allowlists models.json
+│   ├── scrape.ts           # Jina reader proxy
+│   └── http.ts             # { error: { message } } responses
+├── migrations/             # D1 schema, applied in order by wrangler
+├── wrangler.jsonc          # Worker, static assets (SPA fallback), D1 + R2 bindings
 ├── src/
 │   ├── main.tsx            # Entry point
 │   ├── App.tsx             # Router + layout shell
@@ -17,7 +27,8 @@ worn/
 │   │   ├── ItemDetail.tsx      # Single item full view
 │   │   ├── OutfitBuilder.tsx   # Create/edit outfit
 │   │   ├── OutfitDetail.tsx    # Outfit wear history + stats
-│   │   └── Advisor.tsx         # Pre-purchase advisor
+│   │   ├── Advisor.tsx         # Pre-purchase advisor
+│   │   └── Splash.tsx          # While /api/me confirms who Access signed in
 │   ├── components/
 │   │   ├── ui/             # Pure UI components (no data fetching)
 │   │   │   ├── ItemCard.tsx
@@ -33,16 +44,18 @@ worn/
 │   │       ├── AdvisorResult.tsx
 │   │       └── OutfitComposer.tsx
 │   ├── lib/
-│   │   ├── groq.ts         # ALL Groq API calls (single entry point)
+│   │   ├── groq.ts         # ALL Groq API calls (single entry point), via /api/groq
+│   │   ├── api.ts          # apiFetch / apiJson — every /api call; re-auths a lapsed Access session
 │   │   ├── weather.ts      # Open-Meteo fetch + cache
-│   │   ├── scraper.ts      # Jina.ai URL scraping
-│   │   └── supabase/
-│   │       ├── client.ts   # Supabase client init
+│   │   ├── scraper.ts      # Jina.ai URL scraping, via /api/scrape
+│   │   └── data/
 │   │       ├── items.ts    # Items CRUD
-│   │       ├── outfits.ts  # Outfits CRUD
+│   │       ├── outfits.ts  # Outfits CRUD + logWear
 │   │       ├── wearlog.ts  # Wear log operations
-│   │       └── wishlist.ts # Wishlist CRUD
+│   │       ├── wishlist.ts # Wishlist CRUD
+│   │       └── images.ts   # uploadImage → R2
 │   ├── hooks/
+│   │   ├── useAuth.ts          # Asks /api/me who Access signed in
 │   │   ├── useItems.ts         # Items query + mutations
 │   │   ├── useOutfits.ts       # Outfits query + mutations
 │   │   ├── useSuggestion.ts    # Daily suggestion logic
@@ -56,31 +69,45 @@ worn/
 │   ├── *.md                # Context docs (read on demand)
 │   ├── settings.json       # Shared hooks + permissions (committed)
 │   ├── hooks/              # guard.mjs (PreToolUse), typecheck.mjs (PostToolUse)
-│   ├── agents/             # mobile-ui-reviewer, supabase-migration-auditor
+│   ├── agents/             # mobile-ui-reviewer, d1-migration-auditor
 │   └── skills/             # /new-migration, /new-screen
-├── .env.local              # Never commit — see .env.example
+├── .dev.vars               # Never commit — Worker secrets for local dev, see .dev.vars.example
 ├── .env.example
 ├── .claudeignore
 ├── tailwind.config.ts      # Custom Worn design tokens
-├── vite.config.ts          # + PWA plugin config
+├── vite.config.ts          # React + Cloudflare + PWA plugins
 └── package.json
 ```
 
 ## Key Entry Points
 - `src/main.tsx` → mounts React, wraps with Router + QueryClientProvider
-- `src/App.tsx` → defines all routes, renders BottomNav, handles auth gate
+- `src/App.tsx` → defines all routes, renders BottomNav, shows Splash until `/api/me` answers
 - `src/lib/groq.ts` → single file for all AI calls (enrich, suggest, advise)
-- `src/lib/supabase/client.ts` → Supabase singleton
+- `src/lib/api.ts` → the only place the client talks to the Worker
+- `worker/index.ts` → the only server code: auth gate, then routes
+
+## Sign-in
+Cloudflare Access sits in front of the whole site, so a stranger never loads the app.
+The Worker still verifies Access's signed token on every `/api` call (`worker/auth.ts`),
+and uses its email as `user_id` — but only if that email is in `ALLOWED_EMAILS`, so an
+Access policy that is too broad still lets no stranger in (403). When the session
+lapses, Access answers fetches with a redirect; `apiFetch` catches it and does a full
+page load of `/api/login`, which lets Access show its sign-in and then lands back on
+`/`. Locally there is no Access: `DEV_USER_EMAIL` in `.dev.vars` stands in, on localhost only.
 
 ## Data Flow
 
 **Item ingestion (link mode):**
-URL input → `scraper.ts` (Jina reader) → raw markdown →
+URL input → `scraper.ts` → `/api/scrape` (Jina reader) → raw markdown →
 `groq.ts:enrichFromText()` → structured Item metadata →
-user confirms → `supabase/items.ts:createItem()`
+user confirms → `data/items.ts:createItem()` → `POST /api/items` → D1
+
+**Item ingestion (photo mode):**
+photos → `compressImage` → first photo `uploadImage()` → R2, all photos
+`fileToDataUrl()` → `groq.ts:enrichFromPhoto()` (Groq cannot fetch the private R2 URL)
 
 **Daily suggestion:**
-`useSuggestion` hook → fetch clean outfits from Supabase →
+`useSuggestion` hook → fetch clean outfits (`/api/outfits` + `/api/items`) →
 filter by recency (last_worn_at) + wash state →
 apply occasion + weather filter →
 `groq.ts:generateSuggestion()` → outfit + reasoning string →

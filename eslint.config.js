@@ -36,18 +36,13 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
       ],
 
-      // CLAUDE.md: components must not reach Groq or Supabase directly.
-      // Type-only imports are exempt — importing `type { User }` pulls in no runtime code.
+      // CLAUDE.md: components must not reach Groq directly.
+      // Type-only imports are exempt — they pull in no runtime code.
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           paths: [
             { name: 'groq-sdk', message: 'All AI calls go through @/lib/groq.', allowTypeImports: true },
-            {
-              name: '@supabase/supabase-js',
-              message: 'All Supabase access goes through @/lib/supabase.',
-              allowTypeImports: true,
-            },
           ],
         },
       ],
@@ -55,13 +50,18 @@ export default tseslint.config(
   },
   // The lib layer is the one place allowed to import those SDKs at runtime.
   {
-    files: ['src/lib/**/*.ts', 'api/**/*.ts', 'vite.config.ts'],
+    files: ['src/lib/**/*.ts', 'vite.config.ts'],
     rules: { '@typescript-eslint/no-restricted-imports': 'off' },
   },
   {
-    files: ['api/**/*.ts', 'vite.config.ts', '*.config.ts', '*.config.js'],
+    files: ['vite.config.ts', '*.config.ts', '*.config.js'],
     languageOptions: { globals: globals.node },
     rules: { 'no-restricted-globals': 'off' },
+  },
+  // The Worker runs in workerd: web/service-worker globals, and no `process`.
+  {
+    files: ['worker/**/*.ts'],
+    languageOptions: { globals: globals.serviceworker },
   },
   // Claude Code hook scripts: plain Node, not app code — but still worth parsing.
   {

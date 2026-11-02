@@ -8,49 +8,63 @@ Your wardrobe, remembered. A mobile-first PWA for cataloguing clothes, building 
 - **Routing**: react-router-dom 7
 - **Data/state**: @tanstack/react-query 5 (server state), Zustand 5 (client state)
 - **Styling**: Tailwind CSS 3, Framer Motion for transitions
-- **Backend**: Supabase (Postgres + Auth + Storage)
-- **AI**: Groq API (LLM calls for item enrichment, outfit suggestions, purchase-compatibility analysis)
-- **Scraping**: Jina Reader (`r.jina.ai`), proxied through a Vercel serverless function (`api/scrape.ts`) in production to avoid browser-origin bot detection
-- **Hosting**: Vercel (auto-deploys from the `main`/`master` branch)
+- **Backend**: Cloudflare — D1 (SQLite database), R2 (private photo storage), Access (sign-in)
+- **AI**: Groq API (LLM calls for item enrichment, outfit suggestions, purchase-compatibility analysis), proxied through the Worker so the key never reaches the browser
+- **Scraping**: Jina Reader (`r.jina.ai`), proxied through the Worker to avoid browser-origin bot detection
+- **Hosting**: Cloudflare Workers — static assets for the SPA, plus `/api/*` routes in `worker/`
 
 ## Project structure
 
 ```
 src/
-  screens/            One component per route (Home, Catalog, AddItem, ItemDetail, Outfits, OutfitBuilder, OutfitDetail, Advisor, Auth)
+  screens/            One component per route (Home, Catalog, AddItem, ItemDetail, Outfits, OutfitBuilder, OutfitDetail, Advisor), plus Splash
   components/ui/       Reusable presentational components (cards, badges, nav, sheets)
   components/features/ Larger feature components used by screens (ItemIngestion, OutfitComposer, AdvisorResult, DailySuggestion)
-  hooks/                React Query hooks wrapping Supabase calls, plus useAuth/useAdvisor/useSuggestion
+  hooks/                React Query hooks wrapping the data layer, plus useAuth/useAdvisor/useSuggestion
   lib/
-    supabase/           Thin data-access functions per table (items, outfits, wearlog, wishlist) + client.ts
+    data/               Thin data-access functions per table (items, outfits, wearlog, wishlist) + images
     groq.ts             All Groq LLM calls live here (model IDs, prompts)
+    api.ts              apiFetch / apiJson — every call to the Worker's /api/*
     scraper.ts          Client-side product page scraping logic
     weather.ts, utils.ts
   store/useAppStore.ts  Zustand store (current user, active occasion filter, cached daily suggestion)
   types/index.ts        Shared TypeScript types/interfaces
-api/scrape.ts           Vercel serverless function — server-side Jina proxy
+worker/                 Cloudflare Worker — the /api: Access auth, D1 data, R2 photos, Groq + Jina proxies
+migrations/             D1 schema
+wrangler.jsonc          Worker, static assets, D1 + R2 bindings
 ```
 
 ## Local setup
 
 ```bash
 npm install
-cp .env.example .env   # fill in the values below
-npm run dev
+cp .dev.vars.example .dev.vars                  # DEV_USER_EMAIL + GROQ_API_KEY
+npx wrangler d1 migrations apply worn --local   # create the local database
+npm run dev                                     # runs the Worker too
 ```
 
-Required environment variables (see `.env.example`):
+Locally there is no Cloudflare Access; `DEV_USER_EMAIL` stands in for the signed-in user,
+on localhost only.
 
-| Variable | Purpose |
+Worker secrets (`.dev.vars` locally, `npx wrangler secret put <NAME>` in production):
+
+| Secret | Purpose |
 |---|---|
-| `VITE_SUPABASE_URL` | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key |
-| `VITE_GROQ_API_KEY` | Groq API key (AI enrichment/suggestions/advisor) |
-| `VITE_DEFAULT_LAT` / `VITE_DEFAULT_LON` | Fallback coordinates for the weather widget |
+| `ACCESS_TEAM_DOMAIN` | Production: `https://<team>.cloudflareaccess.com` |
+| `ACCESS_AUD` | Production: the Access application's AUD tag |
+| `ALLOWED_EMAILS` | Production: comma-separated emails that may use Worn — a second lock behind the Access policy |
+| `GROQ_API_KEY` | Groq API key (AI enrichment/suggestions/advisor) |
+| `JINA_API_KEY` | Optional — Jina's residential proxy for bot-protected shops |
+| `DEV_USER_EMAIL` | Local dev only — who you are on localhost |
 
-`npm run build` runs `tsc -b && vite build`. Deployment is via Vercel, configured in `vercel.json` (Vite framework preset, SPA rewrite to `index.html`, `/api/*` left unrewritten for the serverless function).
+Optional build-time variables (`.env.example`): `VITE_DEFAULT_LAT` / `VITE_DEFAULT_LON`, fallback
+coordinates for the weather widget.
+
+`npm run build` runs `tsc -b && vite build`, producing `dist/client` (the SPA) and `dist/worker`. `npm run deploy` builds and runs `wrangler deploy`, configured in `wrangler.jsonc`. First-deploy steps, including Cloudflare Access, are in `.claude/COMMANDS.md`.
 
 ## Recent fixes (Aug 2026)
+
+_History from before the November 2026 move off Supabase and Vercel._
 
 ### 1. Login failing — Supabase project paused
 

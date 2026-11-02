@@ -1,0 +1,63 @@
+import { identify, type AccessEnv } from './auth'
+import { handleTable, wearItem, wearOutfit } from './data'
+import { proxyGroq } from './groq'
+import { jsonError, notFound } from './http'
+import { getImage, putImage } from './images'
+import { proxyScrape } from './scrape'
+
+interface Env extends AccessEnv {
+  DB: D1Database
+  IMAGES: R2Bucket
+  GROQ_API_KEY?: string
+  /** Optional: unlocks Jina's residential proxy pool for bot-protected shops. */
+  JINA_API_KEY?: string
+}
+
+async function route(request: Request, env: Env, userId: string, parts: string[]): Promise<Response> {
+  const [resource, id, action] = parts
+  const { method } = request
+
+  switch (resource) {
+    case 'me':
+      return Response.json({ id: userId, email: userId })
+    case 'groq':
+      return method === 'POST' && !id ? proxyGroq(request, env.GROQ_API_KEY) : notFound()
+    case 'scrape':
+      return method === 'GET' && !id ? proxyScrape(request, env.JINA_API_KEY) : notFound()
+    case 'images':
+      if (method === 'POST' && !id) return putImage(request, env.IMAGES, userId)
+      if (method === 'GET' && id && !action) return getImage(env.IMAGES, userId, id)
+      return notFound()
+  }
+
+  if (action === 'wear' && id && method === 'POST') {
+    if (resource === 'items') return wearItem(env.DB, userId, id)
+    if (resource === 'outfits') return wearOutfit(request, env.DB, userId, id)
+  }
+  return action ? notFound() : handleTable(request, env.DB, userId, resource, id)
+}
+
+// Static files and the SPA fallback are served before this runs (see wrangler.jsonc),
+// so anything here that is not an API route is a missing file.
+export default {
+  async fetch(request, env) {
+    const [prefix, ...parts] = new URL(request.url).pathname.split('/').filter(Boolean)
+    if (prefix !== 'api' || !parts.length || parts.length > 3) return notFound()
+
+    // Only ever reached by a full page load (see apiFetch): Access has just signed the
+    // user back in on the way here, so send them home.
+    if (parts[0] === 'login' && request.method === 'GET') {
+      return Response.redirect(new URL('/', request.url).href, 302)
+    }
+
+    const who = await identify(request, env)
+    if (!('email' in who)) return jsonError(who.status, who.message)
+
+    try {
+      return await route(request, env, who.email, parts)
+    } catch (err) {
+      console.error('[api]', request.method, new URL(request.url).pathname, err)
+      return jsonError(500, 'internal error')
+    }
+  },
+} satisfies ExportedHandler<Env>

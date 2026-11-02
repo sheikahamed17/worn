@@ -4,6 +4,11 @@
 node_modules
 dist
 
+# Wrangler local state, and Worker secrets for local dev
+.wrangler
+.dev.vars*
+!.dev.vars.example
+
 # Claude Code personal overrides
 .claude/settings.local.json
 

@@ -1,10 +1,9 @@
 import { create } from 'zustand'
-import type { User } from '@supabase/supabase-js'
-import type { Occasion, DailySuggestion } from '@/types'
+import type { AppUser, Occasion, DailySuggestion } from '@/types'
 
 interface AppState {
-  user: User | null
-  setUser: (user: User | null) => void
+  user: AppUser | null
+  setUser: (user: AppUser | null) => void
   activeOccasion: Occasion | 'all'
   setActiveOccasion: (occasion: Occasion | 'all') => void
   suggestion: DailySuggestion | null

@@ -3,8 +3,8 @@
 <!-- Add bugs that cost you >30 min to debug. Max 10 items. -->
 <!-- Format: **Issue** → what went wrong → fix -->
 
-1. **Supabase project paused** → free tier auto-pauses after a stretch of no activity. Auth, DB and storage all fail at once, so it reads as a total outage rather than a config problem.
-   Fix: check the project's status in the Supabase dashboard *before* debugging any code. Restoring it needs no code change. (Hit Aug 2026 — project `worn`, id `oknbougartrczdjjmsnu`.)
+1. **Groq handed a photo URL it cannot fetch** → `enrichFromPhoto` used to pass Groq a public Supabase Storage URL and Groq downloaded it. Photos now live in R2 behind Cloudflare Access, so an `/api/images/…` URL gets Groq a login page and vision fails as `bad-image`. (Caught during the Nov 2026 move to Cloudflare, before it shipped.)
+   Fix: send photos to Groq inline — `fileToDataUrl(compressed)` gives a `data:` URL. Store with `uploadImage`; never pass its result to Groq.
 
 2. **Groq model decommissioned** → calls start returning `404` and the AI features that use that model die. If only *photo* upload breaks it is the vision model; if everything breaks it is the text one.
    Fix: run `npm run check:models` — it names the dead id in seconds — then edit **`src/lib/models.json`**, which every call site reads. Watch the split: `enrichFromPhoto` sends `image_url` and needs a **vision** model; the other four `groqChat` calls are text/JSON-mode only and `openai/gpt-oss-*` rejects image parts outright. Groq also renames rather than deprecates — `qwen3.6-27b` simply became `qwen3.8-27b` with no notice. (Hit three times: Aug 2026 ×2, Sep 2026 commit `ebe029e`.)
@@ -13,8 +13,8 @@
 
 ## Pre-filled: Common pitfalls for this stack
 
-3. **Supabase RLS blocking reads** → forgetting to add RLS policy after enabling it.
-   Fix: always run `create policy` immediately after `enable row level security`.
+3. **No RLS in D1** → nothing in the database stops one user reading another's rows. A Worker query that forgets `user_id = ?` returns everyone's data, silently.
+   Fix: every SQL statement in `worker/` filters on the verified `userId` — writes too (`WHERE id = ? AND user_id = ?`). The generic routes in `worker/data.ts` already do; hand-written queries must copy that.
 
 4. **Groq JSON mode hallucinating schema** → model ignores schema and returns extra fields or wrong types.
    Fix: add `Return ONLY the JSON. No markdown. No explanation. No extra fields.` to every system prompt.
@@ -31,8 +31,8 @@
 8. **Framer Motion layout animations breaking on mobile** → `layoutId` on list items causes jank.
    Fix: wrap list container in `<LayoutGroup>` and ensure each item has stable unique `key` + `layoutId`.
 
-9. **Supabase storage URL expiring** → using signed URLs for public bucket.
-   Fix: `item-images` bucket is public — use `getPublicUrl()` not `createSignedUrl()`.
+9. **New column comes back as a string or 0/1** → D1 stores JSON as text and booleans as integers. The Worker converts using the `TABLES` spec in `worker/data.ts`; a column missing from its `writable` list is silently dropped on write, and one missing from `json`/`bool` comes back unparsed.
+   Fix: when a migration adds a column, add it to that table's `writable` list, and to `json` or `bool` if it holds one.
 
 10. **Groq rate limit mistaken for a hard failure** → the free tier allows ~7-8k input tokens per minute. A photo enrichment sends the whole `ENRICH_SYSTEM` prompt plus the image, about 2,843 tokens, so roughly **two photos a minute** exhausts it. Several uploads at once, or a retry after any failure, hits it immediately and the UI reports a permanent-sounding error for something transient.
     Fix: on `429`, honour Groq's `retry-after` header rather than guessing — it usually asks for 4-11s, so the old hardcoded 2s retry always failed too. Already handled in `groqChat`; if AI calls fail in bursts, check the console for `[groq] rate limited` before suspecting anything else. (Sep 2026, commit `2cd5d42`.)

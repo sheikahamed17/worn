@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getOutfits, getOutfit, createOutfit, updateOutfit, deleteOutfit, logWear } from '@/lib/supabase/outfits'
+import { getOutfits, getOutfit, createOutfit, updateOutfit, deleteOutfit, logWear } from '@/lib/data/outfits'
 import { useAppStore } from '@/store/useAppStore'
 import type { Outfit, Occasion } from '@/types'
 
@@ -7,7 +7,7 @@ export function useOutfits() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useQuery({
     queryKey: ['outfits', userId],
-    queryFn: () => getOutfits(userId),
+    queryFn: () => getOutfits(),
     enabled: !!userId,
   })
 }
@@ -60,7 +60,7 @@ export function useLogWear() {
       weather_temp?: number
       weather_desc?: string
       item_ids: string[]
-    }) => logWear(outfitId, userId, { occasion, weather_temp, weather_desc, item_ids }),
+    }) => logWear(outfitId, { occasion, weather_temp, weather_desc, item_ids }),
     onSuccess: (_r, { outfitId }) => {
       qc.invalidateQueries({ queryKey: ['outfits', userId] })
       qc.invalidateQueries({ queryKey: ['outfit', outfitId] })

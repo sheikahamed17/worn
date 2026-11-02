@@ -1,7 +1,6 @@
 import { TEXT_MODEL, VISION_MODEL } from './models'
+import { apiFetch } from './api'
 import type { Item, AdvisorAnalysis, Outfit, WeatherSnapshot, Occasion } from '@/types'
-
-const GROQ_BASE = 'https://api.groq.com/openai/v1/chat/completions'
 
 /** Groq's retry-after is the earliest safe moment; a little slack avoids a second 429. */
 const RETRY_PADDING = 1.15
@@ -30,11 +29,9 @@ export function groqFailureMessage(f: GroqFailure = lastFailure): string {
   }
 }
 
-function headers() {
-  return {
-    'Authorization': `Bearer ${import.meta.env.VITE_GROQ_API_KEY}`,
-    'Content-Type': 'application/json',
-  }
+/** Groq via our Worker, which holds the key - a VITE_ key would ship inside the bundle. */
+function postToGroq(body: string): Promise<Response> {
+  return apiFetch('/api/groq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
 }
 
 /**
@@ -77,7 +74,7 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
   })
 
   try {
-    const res = await fetch(GROQ_BASE, { method: 'POST', headers: headers(), body })
+    const res = await postToGroq(body)
     if (res.status === 429) {
       // Groq says exactly how long to wait. A fixed 2s guess is usually too short -
       // the free tier's token budget often needs ~10s - so the retry failed too and
@@ -89,7 +86,7 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
       }
       console.warn(`[groq] rate limited, retrying in ${Math.round(waitMs / 1000)}s (model ${model})`)
       await new Promise((r) => setTimeout(r, waitMs))
-      const retry = await fetch(GROQ_BASE, { method: 'POST', headers: headers(), body })
+      const retry = await postToGroq(body)
       if (!retry.ok) return fail('rate limited, retry also failed', model, retry)
       const d = await retry.json()
       return d.choices?.[0]?.message?.content ?? fail('empty response after retry', model)

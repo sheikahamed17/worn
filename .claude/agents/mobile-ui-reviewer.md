@@ -32,7 +32,7 @@ tokens actually exist. Do not review from memory of generic Tailwind.
 - Conditional classes not routed through `cn()`
 
 **Component boundaries** (from CONVENTIONS.md)
-- `ui/` components must be pure: no hooks, no Supabase, typed props only
+- `ui/` components must be pure: no hooks, no data calls, typed props only
 - `features/` components may hold business logic
 - Screens fetch via hooks and pass props down — never fetch inside a UI component
 - Named exports everywhere, default export only for screens

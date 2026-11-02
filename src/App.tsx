@@ -14,7 +14,7 @@ import OutfitDetail from '@/screens/OutfitDetail'
 import Advisor from '@/screens/Advisor'
 import Wishlist from '@/screens/Wishlist'
 import WardrobeHealth from '@/screens/WardrobeHealth'
-import Auth from '@/screens/Auth'
+import Splash from '@/screens/Splash'
 
 function AuthenticatedApp() {
   return (
@@ -45,12 +45,12 @@ function AuthenticatedApp() {
 }
 
 export default function App() {
-  useAuth()
+  const authStatus = useAuth()
   const user = useAppStore((s) => s.user)
 
   return (
     <>
-      {user ? <AuthenticatedApp /> : <Auth />}
+      {user ? <AuthenticatedApp /> : <Splash status={authStatus} />}
       <Toaster
         position="bottom-center"
         toastOptions={{

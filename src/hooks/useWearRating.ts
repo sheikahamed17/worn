@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getPendingRating, rateWearLog } from '@/lib/supabase/wearlog'
+import { getPendingRating, rateWearLog } from '@/lib/data/wearlog'
 import { useAppStore } from '@/store/useAppStore'
 
 const DISMISSED_KEY = 'worn_rating_dismissed'
@@ -30,7 +30,7 @@ export function useWearRating() {
   const pending = useQuery({
     queryKey: ['pendingRating', userId],
     queryFn: async () => {
-      const row = await getPendingRating(userId)
+      const row = await getPendingRating()
       if (!row) return null
       return dismissedIds().includes(row.id) ? null : row
     },

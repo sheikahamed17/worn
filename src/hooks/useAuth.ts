@@ -1,33 +1,35 @@
-import { useEffect } from 'react'
-import { supabase } from '@/lib/supabase/client'
+import { useEffect, useState } from 'react'
+import { apiFetch } from '@/lib/api'
 import { useAppStore } from '@/store/useAppStore'
-import toast from 'react-hot-toast'
+import type { AppUser } from '@/types'
 
-export function useAuth() {
+export type AuthStatus = 'loading' | 'ready' | 'denied' | 'error'
+
+/**
+ * Cloudflare Access signs the user in before the app even loads, so there is no
+ * login form: this only asks the Worker who that user is. 'denied' means signed in
+ * with an account not on ALLOWED_EMAILS; 'error' means the Worker could not confirm
+ * anyone - offline, or Access is misconfigured.
+ */
+export function useAuth(): AuthStatus {
   const setUser = useAppStore((s) => s.setUser)
+  const [status, setStatus] = useState<AuthStatus>('loading')
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-    })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-    return () => subscription.unsubscribe()
+    apiFetch('/api/me')
+      .then(async (res) => {
+        if (res.status === 403) return setStatus('denied')
+        if (!res.ok) return setStatus('error')
+        setUser((await res.json()) as AppUser)
+        setStatus('ready')
+      })
+      .catch(() => setStatus('error'))
   }, [setUser])
+
+  return status
 }
 
-export async function signIn(email: string, password: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) throw error
-}
-
-export async function signUp(email: string, password: string): Promise<void> {
-  const { error } = await supabase.auth.signUp({ email, password })
-  if (error) throw error
-}
-
+/** Ends the Access session; Access shows its sign-in page on the next visit. */
 export async function signOut(): Promise<void> {
-  const { error } = await supabase.auth.signOut()
-  if (error) toast.error('Sign out failed')
+  window.location.assign('/cdn-cgi/access/logout')
 }

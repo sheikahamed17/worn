@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { get__RESOURCE__, create__ITEM__ } from '@/lib/supabase/__resource__'
+import { get__RESOURCE__, create__ITEM__ } from '@/lib/data/__resource__'
 import { useAppStore } from '@/store/useAppStore'
 import type { __ITEM__ } from '@/types'
 
@@ -7,7 +7,7 @@ export function use__RESOURCE__() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useQuery({
     queryKey: ['__resource__', userId],
-    queryFn: () => get__RESOURCE__(userId),
+    queryFn: () => get__RESOURCE__(),
     enabled: !!userId,
   })
 }

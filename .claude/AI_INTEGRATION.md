@@ -14,17 +14,16 @@ Retired (do not reuse): `qwen/qwen3.6-27b` (2026-09), `llama-3.3-70b-versatile` 
 
 ## Client Setup (`src/lib/groq.ts`)
 
-```typescript
-const GROQ_BASE = 'https://api.groq.com/openai/v1/chat/completions'
-const headers = {
-  'Authorization': `Bearer ${import.meta.env.VITE_GROQ_API_KEY}`,
-  'Content-Type': 'application/json',
-}
+The browser never holds the Groq key. `groqChat` posts to the Worker's `/api/groq`
+(`worker/groq.ts`), which requires a signed-in user, only forwards models listed in
+`src/lib/models.json`, caps `max_tokens`, and passes Groq's status, body and
+`retry-after` straight back.
 
+```typescript
 async function groqChat(model: string, messages: unknown[], jsonMode = false) {
-  const res = await fetch(GROQ_BASE, {
+  const res = await apiFetch('/api/groq', {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
       messages,
@@ -80,6 +79,10 @@ System: (same schema and rules as enrichFromText)
 User: [image content]
 "Identify this clothing item and extract all metadata. Return only the JSON schema."
 ```
+
+`imageUrl` is a `data:` URL from `fileToDataUrl()`, never a stored photo's URL: stored
+photos sit behind Cloudflare Access at `/api/images/…`, which Groq cannot fetch
+(MISTAKES.md #1). Images are compressed to ~0.8MB first; Qwen takes at most 3 per call.
 
 Image passed as:
 ```typescript

@@ -4,8 +4,8 @@ import toast from 'react-hot-toast'
 import { scrapeUrl } from '@/lib/scraper'
 import { enrichFromText, enrichFromPhoto, groqFailureMessage } from '@/lib/groq'
 import { useCreateItem } from '@/hooks/useItems'
-import { compressImage } from '@/lib/utils'
-import { supabase } from '@/lib/supabase/client'
+import { compressImage, fileToDataUrl } from '@/lib/utils'
+import { uploadImage } from '@/lib/data/images'
 import { useAppStore } from '@/store/useAppStore'
 import type { Item, Category } from '@/types'
 
@@ -61,17 +61,15 @@ export default function ItemIngestion({ onSuccess }: Props) {
   async function handlePhotoUpload(files: File[]) {
     setIsAnalyzing(true)
     try {
-      const urls = await Promise.all(files.map(async (file, i) => {
-        const compressed = await compressImage(file)
-        const ext = compressed.name.split('.').pop() ?? 'jpg'
-        const path = `${userId}/${Date.now()}_${i}.${ext}`
-        const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
-        if (error) throw error
-        return supabase.storage.from('item-images').getPublicUrl(path).data.publicUrl
-      }))
-      const data = await enrichFromPhoto(urls)
+      const compressed = await Promise.all(files.map((file) => compressImage(file)))
+      // Groq reads every photo inline; only the first is stored, as the item's image.
+      const [dataUrls, imageUrl] = await Promise.all([
+        Promise.all(compressed.map(fileToDataUrl)),
+        uploadImage(compressed[0]),
+      ])
+      const data = await enrichFromPhoto(dataUrls)
       if (!data) { toast.error(groqFailureMessage()); return }
-      setPreview({ ...data, image_url: urls[0] })
+      setPreview({ ...data, image_url: imageUrl })
     } catch {
       toast.error('Upload failed')
     } finally {
@@ -83,13 +81,10 @@ export default function ItemIngestion({ onSuccess }: Props) {
   async function handlePickImage(file: File) {
     setUploadingImg(true)
     try {
-      const compressed = await compressImage(file)
-      const ext = compressed.name.split('.').pop() ?? 'jpg'
-      const path = `${userId}/${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
-      if (error) { toast.error('Upload failed'); return }
-      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
-      setPreview((p) => p ? { ...p, image_url: publicUrl } : p)
+      const imageUrl = await uploadImage(await compressImage(file))
+      setPreview((p) => p ? { ...p, image_url: imageUrl } : p)
+    } catch {
+      toast.error('Upload failed')
     } finally {
       setUploadingImg(false)
     }

@@ -36,9 +36,8 @@ pnpm-lock.yaml
 coverage/
 .nyc_output/
 
-# Supabase local
-supabase/.temp/
-supabase/docker/
+# Wrangler local state (D1 database, build pointer)
+.wrangler/
 
 # PWA generated
 dev-dist/

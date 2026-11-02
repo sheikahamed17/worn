@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useOutfit, useLogWear } from '@/hooks/useOutfits'
 import { useWeather } from '@/hooks/useWeather'
 import { useAppStore } from '@/store/useAppStore'
-import { getWearLogs } from '@/lib/supabase/wearlog'
+import { getWearLogs } from '@/lib/data/wearlog'
 import { useQuery } from '@tanstack/react-query'
 import Skeleton from '@/components/ui/Skeleton'
 import { daysAgo, formatDate } from '@/lib/utils'
@@ -22,7 +22,7 @@ export default function OutfitDetail() {
 
   const { data: logs = [] } = useQuery({
     queryKey: ['wearlogs', id],
-    queryFn: () => getWearLogs(userId, id ?? ''),
+    queryFn: () => getWearLogs(id ?? ''),
     enabled: !!id && !!userId,
   })
 

@@ -10,12 +10,12 @@ Three entry modes, all produce a structured Item object.
 - `scraper.ts` calls Jina reader: `https://r.jina.ai/{url}` → returns markdown
 - `groq.ts:enrichFromText(markdown)` extracts: name, brand, color, material, category, style_tags, occasion_tags, season, care, image_url
 - User sees pre-populated form, can edit any field
-- "Save" → `supabase/items.ts:createItem()`
+- "Save" → `data/items.ts:createItem()`
 
 **Photo mode:**
 - User uploads image or takes photo
 - Image compressed client-side to <1MB (use browser-image-compression)
-- Uploaded to Supabase Storage → get public URL
+- Uploaded to R2 via the Worker → private `/api/images/…` URL; Groq gets the photo inline as a data URL
 - `groq.ts:enrichFromPhoto(imageUrl)` → same structured output
 - Same confirm-and-save flow
 
@@ -122,7 +122,7 @@ Given candidate item + user's full item catalog:
 - Star rating (1-5) is asked for on the **next app open**, not 30s after tapping
   "Wearing this". Thirty seconds in you have picked an outfit but not worn it, so
   the answer would measure the pick rather than the day.
-- `getPendingRating` (`lib/supabase/wearlog.ts`) returns the most recent wear_log
+- `getPendingRating` (`lib/data/wearlog.ts`) returns the most recent wear_log
   that is unrated, not skipped, and worn between **4 and 48 hours ago**. The lower
   bound stops it asking about a pick from minutes ago; the upper bound keeps the
   memory fresh and lets a wear survive until the next morning.
@@ -184,7 +184,7 @@ A wardrobe with nothing wrong says so, rather than showing four empty cards.
 ### Push Notifications
 - Daily morning notification at user-set time
 - "Your outfit for today is ready →"
-- Web Push API via Supabase Edge Functions
+- Web Push API via a Worker Cron Trigger
 
 ---
 

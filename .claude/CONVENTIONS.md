@@ -3,7 +3,7 @@
 ## Naming
 - Components: PascalCase (`ItemCard`, `WashBadge`, `BottomNav`)
 - Hooks: camelCase with `use` prefix (`useItems`, `useSuggestion`)
-- Supabase lib functions: camelCase verb+noun (`createItem`, `updateWashState`, `logWear`)
+- Data lib functions: camelCase verb+noun (`createItem`, `updateWashState`, `logWear`)
 - Types: PascalCase (`Item`, `WearLog`, `AdvisorAnalysis`)
 - Zustand store: `useAppStore` — single store, sliced by feature
 - Constants: SCREAMING_SNAKE (`GROQ_BASE`, `WEATHER_CACHE_KEY`)
@@ -17,13 +17,13 @@
 ## Component Patterns
 - Screens: fetch data via hooks, pass to components as props — no fetching inside UI components
 - Hooks: own all data fetching + mutations (TanStack Query)
-- `ui/` components: pure, no hooks, no Supabase calls, accept typed props only
+- `ui/` components: pure, no hooks, no data calls, accept typed props only
 - `features/` components: may use hooks, contain business logic
 
 ## TypeScript
 - Strict mode on
 - No `any` — use `unknown` then narrow, or explicit interface
-- All Supabase responses typed via generated types (run `supabase gen types`)
+- All API responses typed with the interfaces in `src/types/index.ts`
 - Props interfaces defined above component, not inline
 
 ## Tailwind
@@ -44,7 +44,7 @@
 - Default export only for screen-level components (used by React Router)
 
 ## Error Handling
-- All Supabase calls wrapped in try/catch — never `.data!` without check
+- All data calls handle failure — lists degrade to `[]`, single reads to `null`, writes throw for the caller to toast
 - All Groq calls have fallback (null return → graceful degradation in UI)
 - User-facing errors: toast via `react-hot-toast`
 - Console.error for dev debugging — strip in production via Vite define

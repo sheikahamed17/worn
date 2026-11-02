@@ -24,8 +24,8 @@
       "Bash(npm run lint:*)",
       "Bash(npm run preview:*)",
       "Bash(npx tsc:*)",
-      "Bash(npx supabase gen types:*)",
-      "Bash(npx supabase migration new:*)",
+      "Bash(npx wrangler d1 migrations create:*)",
+      "Bash(npx wrangler d1 migrations list:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)"

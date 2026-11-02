@@ -1,0 +1,38 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "worn",
+	"compatibility_date": "2026-10-01",
+	"main": "./worker/index.ts",
+	"assets": {
+		// Unknown paths serve index.html so React Router can handle them.
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	// No IDs: the first `wrangler deploy` creates the database and bucket and writes
+	// their IDs back into this file. Commit that change.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "worn",
+			"migrations_dir": "migrations",
+			"database_id": "8a5a8247-6ab6-4d0b-9b33-53e931e37560"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "IMAGES",
+			"bucket_name": "worn-images"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+	// Secrets, set once with `npx wrangler secret put <NAME>`:
+	//   ACCESS_TEAM_DOMAIN  (required - https://<team>.cloudflareaccess.com)
+	//   ACCESS_AUD          (required - the Access application's AUD tag)
+	//   ALLOWED_EMAILS      (required - comma-separated emails that may use Worn)
+	//   GROQ_API_KEY        (required)
+	//   JINA_API_KEY        (optional - Jina's residential proxy for bot-protected shops)
+}

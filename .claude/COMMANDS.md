@@ -2,18 +2,18 @@
 
 ## Dev
 ```bash
-npm run dev           # Vite dev server at localhost:5173
+npm run dev           # Vite + the Worker (/api/*) at localhost:5173 — needs .dev.vars
 ```
 
 ## Build
 ```bash
-npm run build         # TypeScript check + Vite build → dist/
-npm run preview       # Preview production build locally
+npm run build         # TypeScript check + Vite build → dist/client (SPA) + dist/worker
+npm run preview       # Run the production build locally, Worker included
 ```
 
 ## Type Check
 ```bash
-npx tsc --noEmit      # Check types without building
+npx tsc -b            # app, node and worker projects
 ```
 
 ## Lint
@@ -21,39 +21,55 @@ npx tsc --noEmit      # Check types without building
 npm run lint          # ESLint
 ```
 
-## Supabase
+## Database (D1)
 ```bash
-npx supabase start              # Start local Supabase (Docker required)
-npx supabase db reset           # Reset local DB + re-run migrations
-npx supabase gen types typescript --local > src/types/supabase.ts  # Regenerate types
-npx supabase migration new {name}  # Create new migration file
+npx wrangler d1 migrations create worn {name}      # New file in migrations/
+npx wrangler d1 migrations apply worn --local      # Local DB used by dev/preview
+npx wrangler d1 migrations apply worn --remote     # Production — after the first deploy
+npx wrangler d1 execute worn --local --command "select count(*) from items"
 ```
+To wipe the local DB, delete `.wrangler/state` — not all of `.wrangler/`, which also
+holds the pointer `vite preview` needs (rebuild to restore it).
 
 ## Deploy
 ```bash
-# Auto-deploy on push to main via Vercel GitHub integration
-# Manual:
-npx vercel --prod
-
-# Required env vars in Vercel dashboard:
-# VITE_SUPABASE_URL
-# VITE_SUPABASE_ANON_KEY
-# VITE_GROQ_API_KEY
+npm run deploy        # build (client + Worker) → wrangler deploy
 ```
+
+First deploy, once:
+```bash
+npx wrangler login
+npm run deploy                                  # creates the D1 database + R2 bucket, writes their IDs into wrangler.jsonc — commit that
+npx wrangler d1 migrations apply worn --remote
+npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put JINA_API_KEY            # optional
+```
+Then protect it with Cloudflare Access: dashboard → Workers & Pages → worn →
+**Access** → Protect this Worker behind Access → All traffic → a policy allowing
+your email. Copy the application's AUD tag (Zero Trust → Access → Applications →
+the app → Additional settings) and your team domain (Zero Trust → Settings), then:
+```bash
+npx wrangler secret put ACCESS_TEAM_DOMAIN      # https://<team>.cloudflareaccess.com
+npx wrangler secret put ACCESS_AUD
+npx wrangler secret put ALLOWED_EMAILS          # your email; comma-separate to add more
+```
+Until all three are set the Worker refuses every /api call — it fails closed.
+On a Worker that is already live, set `ALLOWED_EMAILS` before deploying code that
+requires it, or the app answers 500 in between.
 
 ## Package Install
 ```bash
 npm install
 
 # Core deps:
-npm install @supabase/supabase-js @tanstack/react-query zustand
+npm install @tanstack/react-query zustand jose
 npm install framer-motion react-hot-toast
 npm install browser-image-compression
 npm install react-router-dom
 
 # Dev deps:
 npm install -D tailwindcss @tailwindcss/vite
-npm install -D vite-plugin-pwa
+npm install -D vite-plugin-pwa @cloudflare/vite-plugin wrangler @cloudflare/workers-types
 npm install -D typescript @types/react @types/react-dom
 ```
 
@@ -66,9 +82,9 @@ npm install -D typescript @types/react @types/react-dom
 
 ## Environment Setup
 ```bash
-cp .env.example .env.local
+cp .dev.vars.example .dev.vars
 # Fill in:
-# VITE_SUPABASE_URL=https://xxx.supabase.co
-# VITE_SUPABASE_ANON_KEY=eyJ...
-# VITE_GROQ_API_KEY=gsk_...
+# DEV_USER_EMAIL=you@example.com
+# GROQ_API_KEY=gsk_...
+npx wrangler d1 migrations apply worn --local
 ```

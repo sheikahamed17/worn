@@ -34,3 +34,16 @@ export function daysAgo(date: string): string {
 export async function compressImage(file: File): Promise<File> {
   return imageCompression(file, { maxSizeMB: 0.8, maxWidthOrHeight: 1200, useWebWorker: true })
 }
+
+/**
+ * The photo as a data: URL - how photos reach Groq's vision model. Stored photos sit
+ * behind Cloudflare Access, so Groq cannot fetch their /api/images URLs itself.
+ */
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}

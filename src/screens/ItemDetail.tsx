@@ -6,8 +6,7 @@ import { useOutfits } from '@/hooks/useOutfits'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import Skeleton from '@/components/ui/Skeleton'
 import { formatDate, daysAgo, compressImage } from '@/lib/utils'
-import { supabase } from '@/lib/supabase/client'
-import { useAppStore } from '@/store/useAppStore'
+import { uploadImage } from '@/lib/data/images'
 import toast from 'react-hot-toast'
 import type { WashState, Category } from '@/types'
 
@@ -30,7 +29,6 @@ export default function ItemDetail() {
   const updateItem = useUpdateItem()
   const deleteItem = useDeleteItem()
   const incrementWear = useIncrementWearCount()
-  const userId = useAppStore((s) => s.user?.id ?? '')
   const imgRef = useRef<HTMLInputElement>(null)
   const [uploadingImg, setUploadingImg] = useState(false)
   const [imgError, setImgError] = useState(false)
@@ -44,13 +42,8 @@ export default function ItemDetail() {
     if (!id) return
     setUploadingImg(true)
     try {
-      const compressed = await compressImage(file)
-      const ext = compressed.name.split('.').pop() ?? 'jpg'
-      const path = `${userId}/${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
-      if (error) { toast.error('Upload failed'); return }
-      const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
-      await updateItem.mutateAsync({ id, data: { image_url: publicUrl } })
+      const imageUrl = await uploadImage(await compressImage(file))
+      await updateItem.mutateAsync({ id, data: { image_url: imageUrl } })
       toast.success('Photo updated')
     } catch {
       toast.error('Failed to update photo')

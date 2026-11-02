@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getWishlist, updateWishlistStatus, convertToBought } from '@/lib/supabase/wishlist'
+import { getWishlist, updateWishlistStatus, convertToBought } from '@/lib/data/wishlist'
 import { useAppStore } from '@/store/useAppStore'
 import type { WishlistStatus } from '@/types'
 
@@ -7,7 +7,7 @@ export function useWishlist() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useQuery({
     queryKey: ['wishlist', userId],
-    queryFn: () => getWishlist(userId),
+    queryFn: () => getWishlist(),
     enabled: !!userId,
   })
 }
@@ -25,7 +25,7 @@ export function useConvertToBought() {
   const qc = useQueryClient()
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useMutation({
-    mutationFn: (id: string) => convertToBought(id, userId),
+    mutationFn: (id: string) => convertToBought(id),
     onSuccess: () => {
       // convertToBought writes to both tables, so both caches are stale.
       qc.invalidateQueries({ queryKey: ['wishlist', userId] })

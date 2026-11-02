@@ -4,6 +4,12 @@ export type Season = 'summer' | 'winter' | 'monsoon' | 'all-season'
 export type Occasion = 'work' | 'casual' | 'formal' | 'gym' | 'party' | 'date' | 'travel'
 export type WishlistStatus = 'considering' | 'bought' | 'skipped'
 
+/** Whoever Cloudflare Access signed in. `id` is the email - it is every row's user_id. */
+export interface AppUser {
+  id: string
+  email: string
+}
+
 export interface Item {
   id: string
   user_id: string

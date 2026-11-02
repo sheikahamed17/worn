@@ -4,13 +4,12 @@ import { useAdvisor } from '@/hooks/useAdvisor'
 import { useItems } from '@/hooks/useItems'
 import AdvisorResult from '@/components/features/AdvisorResult'
 import Skeleton from '@/components/ui/Skeleton'
-import { compressImage } from '@/lib/utils'
-import { supabase } from '@/lib/supabase/client'
+import { compressImage, fileToDataUrl } from '@/lib/utils'
 import { useAppStore } from '@/store/useAppStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/hooks/useWishlist'
-import { createWishlistItem } from '@/lib/supabase/wishlist'
-import { convertToBought } from '@/lib/supabase/wishlist'
+import { createWishlistItem } from '@/lib/data/wishlist'
+import { convertToBought } from '@/lib/data/wishlist'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 
@@ -37,12 +36,8 @@ export default function Advisor() {
   }
 
   async function handlePhotoUpload(file: File) {
-    const compressed = await compressImage(file)
-    const path = `${userId}/advisor_${Date.now()}.jpg`
-    const { error } = await supabase.storage.from('item-images').upload(path, compressed, { upsert: true })
-    if (error) { toast.error('Upload failed'); return }
-    const { data: { publicUrl } } = supabase.storage.from('item-images').getPublicUrl(path)
-    await analyze({ imageUrl: publicUrl })
+    // Only Groq needs this photo - it is never stored - so it goes inline, not via R2.
+    await analyze({ imageUrl: await fileToDataUrl(await compressImage(file)) })
   }
 
   async function handleSaveToWishlist() {
@@ -82,7 +77,7 @@ export default function Advisor() {
         analysis,
         status: 'considering',
       })
-      const item = await convertToBought(wishItem.id, userId)
+      const item = await convertToBought(wishItem.id)
       queryClient.invalidateQueries({ queryKey: ['wishlist', userId] })
       queryClient.invalidateQueries({ queryKey: ['items', userId] })
       toast.success('Added to wardrobe!')

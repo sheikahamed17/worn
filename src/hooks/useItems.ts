@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getItems, getItem, createItem, updateItem, updateWashState, deleteItem, incrementWearCount } from '@/lib/supabase/items'
+import { getItems, getItem, createItem, updateItem, updateWashState, deleteItem, incrementWearCount } from '@/lib/data/items'
 import { useAppStore } from '@/store/useAppStore'
 import type { Item, WashState } from '@/types'
 
@@ -7,7 +7,7 @@ export function useItems() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useQuery({
     queryKey: ['items', userId],
-    queryFn: () => getItems(userId),
+    queryFn: () => getItems(),
     enabled: !!userId,
   })
 }

@@ -1,3 +1,5 @@
+import { apiFetch } from './api'
+
 const MAX_CHARS = 6000
 
 // Amazon renders product images via JS — static scrapers only get UI sprites
@@ -45,14 +47,9 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     const isAmazon = AMAZON_HOST.test(url)
     const skipMl = SKIP_MICROLINK.test(url)
 
-    // In production, proxy through /api/scrape (server IP + browser engine + optional Jina proxy key).
-    // In dev, call Jina directly with browser engine headers (no API key needed).
-    const isProd = typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-    const jinaFetch = isProd
-      ? fetch(`/api/scrape?url=${encodeURIComponent(url)}`)
-      : fetch(`https://r.jina.ai/${url}`, {
-          headers: { Accept: 'application/json', 'X-Engine': 'browser', 'X-No-Cache': 'true' },
-        })
+    // Always through our Worker (server-side fetch + browser engine + optional Jina proxy key).
+    // `npm run dev` runs the same Worker locally, so dev and prod take one path.
+    const jinaFetch = apiFetch(`/api/scrape?url=${encodeURIComponent(url)}`)
 
     // Fire both in parallel — Jina for text + image list, microlink for og:image
     // Skip microlink for known bot-protected sites (returns 400/403 causing console errors)

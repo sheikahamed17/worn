@@ -1,79 +1,82 @@
 ---
 name: new-migration
-description: Create a Supabase migration for Worn with its RLS policy, regenerate TypeScript types, and update DATA_MODEL.md.
+description: Create a D1 migration for Worn, wire the new shape through worker/data.ts and src/types, and update DATA_MODEL.md.
 disable-model-invocation: true
 ---
 
-# New Supabase Migration
+# New D1 Migration
 
-Creates a migration without leaving the three follow-up steps undone. Skipping the
-RLS policy is the single most expensive bug in this project (`.claude/MISTAKES.md` #3):
-a table with RLS enabled and no policy returns **zero rows with no error**.
+Creates a migration without leaving the follow-up steps undone. The expensive misses in
+this project are silent: a query without `user_id = ?` leaks other users' rows
+(`.claude/MISTAKES.md` #3), and a column left out of the `TABLES` spec in
+`worker/data.ts` is dropped on write or comes back unparsed (#9).
 
 ## Steps
 
 **1. Read the current schema**
 
-Read `.claude/DATA_MODEL.md` and every file in `supabase/migrations/`. Confirm the
-change is not already applied and that you have the real column names.
+Read `.claude/DATA_MODEL.md` and every file in `migrations/`. Confirm the change is not
+already applied and that you have the real column names.
 
 **2. Create the file**
 
 ```bash
-npx supabase migration new <descriptive_snake_case_name>
+npx wrangler d1 migrations create worn <descriptive_snake_case_name>
 ```
 
-**3. Write the SQL — policy in the same file as the table**
+**3. Write the SQL — SQLite, following the conventions in DATA_MODEL.md**
 
 New table:
 
 ```sql
 create table <table> (
-  id         uuid primary key default gen_random_uuid(),
-  user_id    uuid references auth.users(id) on delete cascade,
-  -- columns here
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
+  id         text primary key,
+  user_id    text not null,
+  -- columns here: JSON as text, booleans as integer 0/1, timestamps as ISO text
+  created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-alter table <table> enable row level security;
-create policy "Users own their <table>" on <table>
-  for all using (auth.uid() = user_id);
-
-create index <table>_user_id_idx on <table> (user_id);
+create index <table>_user_idx on <table> (user_id, created_at desc);
 ```
 
-Altering an existing table — always additive, always idempotent:
+Altering an existing table — additive only:
 
 ```sql
-alter table <table> add column if not exists <column> <type>;
+alter table <table> add column <column> <type>;
 ```
 
 Rules:
-- `enable row level security` and `create policy` go in the **same file**, adjacent lines
+- Every table has `user_id text not null`, and its index leads with `user_id`
+- Never `CURRENT_TIMESTAMP` — it has no `T`/`Z` and breaks text comparison with ISO strings
 - Never edit a migration that has already been applied — add a new one
-- A new `not null` column needs a default or a backfill, or it breaks existing rows
-- Index anything you will filter or sort on
+- A new `not null` column needs a default, or it breaks existing rows
 - Every foreign key gets an explicit `on delete` behaviour
 
-**4. Apply and regenerate types**
+**4. Wire it through the Worker**
+
+In `worker/data.ts`, add the table to `TABLES` (or the column to its entry):
+`writable`, plus `json` / `bool` if it holds JSON or a boolean, and any list filters.
+Hand-written queries must filter `user_id = ?` on reads **and** writes.
+
+**5. Apply locally**
 
 ```bash
-npx supabase db reset
-npx supabase gen types typescript --local > src/types/supabase.ts
+npx wrangler d1 migrations apply worn --local
 ```
 
-**5. Update the docs and the client layer**
+Production is `--remote`, run after the code that uses it is deployed.
 
-- Add the table or column to `.claude/DATA_MODEL.md` — it is the source of truth and
-  goes stale fast
-- If the app reads or writes the new shape, update `src/lib/supabase/*.ts` and
+**6. Update the docs and the client layer**
+
+- Add the table or column to `.claude/DATA_MODEL.md`
+- If the app reads or writes the new shape, update `src/lib/data/*.ts` and
   `src/types/index.ts` to match
 
-**6. Verify**
+**7. Verify**
 
 ```bash
-npx tsc --noEmit -p tsconfig.app.json
+npx tsc -b
 ```
 
-Then run the `supabase-migration-auditor` subagent over the result.
+Then run the `d1-migration-auditor` subagent over the result.
