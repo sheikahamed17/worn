@@ -76,13 +76,22 @@ npm install -D typescript @types/react @types/react-dom
 ## Dependency updates
 ```bash
 npm audit --omit=dev                         # what ships to the browser/Worker — keep this at 0
-npm audit fix --before=YYYY-MM-DD            # two weeks ago: only versions old enough to have been vetted
+npm audit fix --before=YYYY-MM-DD            # a few days back: skips releases too new to have been vetted
 npm run build && npm run lint && npm run preview
 ```
-`overrides.undici` in package.json pins miniflare's undici to 7.30.1, the patched
-release; miniflare 5.20261019 pins the vulnerable 7.29.1. Delete the override once
-wrangler is past 4.152.0 and @cloudflare/vite-plugin past 1.65.0, and confirm
-`npm ls undici` still shows 7.30.1 or later.
+Keep `wrangler` and `@cloudflare/vite-plugin` a matched pair: each plugin release pins
+an exact wrangler (`npm view @cloudflare/vite-plugin@X dependencies.wrangler`), and a
+mismatch installs two wranglers and two miniflares.
+
+`overrides.workbox-build` forces glob 14 and off-main-thread 4 (which brings ejs 7)
+into the PWA build; workbox-build 7.4.1 still asks for the vulnerable glob 11 and ejs 3.
+Check the service worker after touching it: the build should still report the same
+precache entries, and `dist/client/sw.js` should still list them. Drop the override once
+a workbox-build release depends on those versions itself.
+
+Left on purpose: the eslint chain's `minimatch` advisory (the fix, 11.0.1, is newer than
+every eslint release, and minimatch 11 is not callable the way eslint 9 calls it; lint
+only ever globs our own patterns) and `deepmerge` (no fixed release exists).
 
 ## PWA
 ```bash
