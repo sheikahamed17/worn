@@ -2,13 +2,16 @@
 
 Your wardrobe, remembered. A mobile-first PWA for cataloguing clothes, building outfits, tracking wear/wash state, and using AI to enrich new items from a product link or photo — plus an AI "should I buy this?" advisor that checks a candidate item against your existing wardrobe.
 
+**Live:** https://worn.sdsheikahamed.workers.dev. It's a single-user app behind Cloudflare Access, where you sign in with a one-time code sent by email. To install it on a phone, open that URL and use *Add to Home Screen*.
+
 ## Tech stack
 
 - **Frontend**: React 18 + TypeScript, Vite 6
 - **Routing**: react-router-dom 7
 - **Data/state**: @tanstack/react-query 5 (server state), Zustand 5 (client state)
 - **Styling**: Tailwind CSS 3, Framer Motion for transitions
-- **Backend**: Cloudflare — D1 (SQLite database), R2 (private photo storage), Access (sign-in)
+- **Backend**: Cloudflare — D1 (SQLite database), R2 (private photo storage)
+- **Sign-in**: Cloudflare Access in front of the whole Worker. The Worker also verifies Access's signed token and an email allowlist, and fails closed if either is missing.
 - **AI**: Groq API (LLM calls for item enrichment, outfit suggestions, purchase-compatibility analysis), proxied through the Worker so the key never reaches the browser
 - **Scraping**: Jina Reader (`r.jina.ai`), proxied through the Worker to avoid browser-origin bot detection
 - **Hosting**: Cloudflare Workers — static assets for the SPA, plus `/api/*` routes in `worker/`
@@ -17,21 +20,30 @@ Your wardrobe, remembered. A mobile-first PWA for cataloguing clothes, building 
 
 ```
 src/
-  screens/            One component per route (Home, Catalog, AddItem, ItemDetail, Outfits, OutfitBuilder, OutfitDetail, Advisor), plus Splash
+  screens/             One component per route (Home, Catalog, AddItem, ItemDetail, Outfits, OutfitBuilder,
+                       OutfitDetail, Advisor, Wishlist, WardrobeHealth), plus Splash
   components/ui/       Reusable presentational components (cards, badges, nav, sheets)
-  components/features/ Larger feature components used by screens (ItemIngestion, OutfitComposer, AdvisorResult, DailySuggestion)
-  hooks/                React Query hooks wrapping the data layer, plus useAuth/useAdvisor/useSuggestion
+  components/features/ Larger feature components (ItemIngestion, OutfitComposer, AdvisorResult, DailySuggestion,
+                       RatingPrompt, WeatherOverrideSheet)
+  hooks/               React Query hooks wrapping the data layer, plus useAuth, useAdvisor, useSuggestion, useWeather
   lib/
-    data/               Thin data-access functions per table (items, outfits, wearlog, wishlist) + images
-    groq.ts             All Groq LLM calls live here (model IDs, prompts)
-    api.ts              apiFetch / apiJson — every call to the Worker's /api/*
-    scraper.ts          Client-side product page scraping logic
-    weather.ts, utils.ts
-  store/useAppStore.ts  Zustand store (current user, active occasion filter, cached daily suggestion)
-  types/index.ts        Shared TypeScript types/interfaces
-worker/                 Cloudflare Worker — the /api: Access auth, D1 data, R2 photos, Groq + Jina proxies
-migrations/             D1 schema
-wrangler.jsonc          Worker, static assets, D1 + R2 bindings
+    data/              Data access per table (items, outfits, wearlog, wishlist) + images
+    api.ts             apiFetch / apiJson: every call to /api/*, and the re-sign-in when the Access session lapses
+    groq.ts            All Groq calls and prompts (sent through the Worker)
+    models.json        The Groq model ids, the one place to change them
+    scraper.ts         Turns the Worker's Jina read of a product page into text + a photo URL
+    weather.ts, wardrobeHealth.ts, utils.ts
+  store/useAppStore.ts Zustand store (current user, active occasion filter, cached daily suggestion)
+  types/index.ts       Shared TypeScript types/interfaces
+worker/
+  index.ts             The /api router, plus /api/login (the return trip after an Access sign-in)
+  auth.ts              Verifies the Access token and the ALLOWED_EMAILS allowlist
+  data.ts              D1 reads/writes, every query scoped to the signed-in user
+  images.ts            R2 photo upload and serving
+  groq.ts, scrape.ts   Groq and Jina proxies (the API keys stay on the server)
+migrations/            D1 schema
+scripts/               check-models.mjs: asks Groq whether the model ids are still live
+wrangler.jsonc         Worker, static assets, D1 + R2 bindings
 ```
 
 ## Local setup
@@ -60,32 +72,40 @@ Worker secrets (`.dev.vars` locally, `npx wrangler secret put <NAME>` in product
 Optional build-time variables (`.env.example`): `VITE_DEFAULT_LAT` / `VITE_DEFAULT_LON`, fallback
 coordinates for the weather widget.
 
-`npm run build` runs `tsc -b && vite build`, producing `dist/client` (the SPA) and `dist/worker`. `npm run deploy` builds and runs `wrangler deploy`, configured in `wrangler.jsonc`. First-deploy steps, including Cloudflare Access, are in `.claude/COMMANDS.md`.
+## Deploying
 
-## Recent fixes (Aug 2026)
+```bash
+npm run check:models                            # are the Groq model ids still live?
+npm run deploy                                  # tsc + vite build → wrangler deploy
+npx wrangler d1 migrations apply worn --remote  # only when migrations/ changed
+```
 
-_History from before the November 2026 move off Supabase and Vercel._
+- **Pushing to GitHub doesn't deploy.** Only `npm run deploy` changes the live site.
+- **Secrets apply right away.** `npx wrangler secret put <NAME>` creates a new version on its own, so it needs no redeploy.
+- **The PWA updates one visit late.** After a deploy, the installed app runs the old bundle until it's closed and reopened.
+- **First-time setup** (creating D1 and R2, the secrets, Cloudflare Access) is in `.claude/COMMANDS.md`.
 
-### 1. Login failing — Supabase project paused
+## Troubleshooting
 
-**Symptom**: Users couldn't log in at all; auth calls failed outright.
-**Cause**: The Supabase project (`worn`, id `oknbougartrczdjjmsnu`) had gone inactive/paused (Supabase auto-pauses free-tier projects after a period of no activity).
-**Fix**: Restored the project via the Supabase dashboard/MCP. No code change was needed. If this happens again, check the project's status in the Supabase dashboard first — a paused project causes every backend call (auth, DB, storage) to fail at once, which looks like a total outage but isn't a code bug.
+Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/MISTAKES.md`.
 
-### 2. AI analysis and "Add Item" broken — decommissioned Groq models
-
-**Symptom**: Item enrichment (link/photo) and the buy-advisor stopped working. Browser console showed `api.groq.com/openai/v1/chat/completions` returning `404`. Since the Add Item flow requires a successful AI enrichment call to render its save-able preview card, adding items was blocked entirely.
-**Cause**: `src/lib/groq.ts` hardcoded two Groq model IDs that Groq subsequently decommissioned:
-  - `llama-3.3-70b-versatile` (shut down 2026-08-16)
-  - `meta-llama/llama-4-scout-17b-16e-instruct` (shut down 2026-07-17)
-**Fix** (commit `8abb489`, branch `fix/groq-deprecated-models`): swapped in currently-supported models across all four `groqChat(...)` call sites in `src/lib/groq.ts`:
-  - Text-only calls (`enrichFromText`, `generateSuggestion`, `analyzeCompatibility`) → `openai/gpt-oss-120b`
-  - Vision call (`enrichFromPhoto`, needs multimodal support) → `qwen/qwen3.6-27b`
-
-**Note for future development**: Groq periodically deprecates models on fairly short notice. If AI features start returning `404`s again, it's almost always this — check Groq's model deprecation page (in the docs) for current shutdown dates and supported replacements before assuming it's an app bug. Keep the text-only vs. vision distinction in mind when picking a replacement: `enrichFromPhoto` sends `image_url` content and needs a model that supports vision input, the other three are text/JSON-mode only.
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Splash says *"Couldn't reach Worn"* right after signing in | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` or `ALLOWED_EMAILS` is missing or wrong. The Worker fails closed. | Set the three secrets again |
+| Splash says *"This account doesn't have access"* | Signed in with an email that isn't in `ALLOWED_EMAILS` | Sign out, or add the email to the secret |
+| No sign-in code arrives | The Access policy doesn't match the email, so Access silently sends nothing. A common cause is an *Email domain* selector holding a full address. | Policy → Include → *Emails* |
+| App reloads and asks for the code every few minutes | The Access application session or the global session is too short | Set both to 24h in Zero Trust (MISTAKES #11) |
+| Adding an item: *"Groq refused the Worker's API key"* | `GROQ_API_KEY` was revoked or rotated | `npx wrangler secret put GROQ_API_KEY` |
+| AI features fail with a 404 | Groq retired a model, which it does on short notice | `npm run check:models`, then update `src/lib/models.json`. The vision model must accept images. |
+| AI rate-limit error after a couple of photos | Groq's free tier allows about 7-8k tokens a minute, roughly two photo enrichments | Wait a minute |
+| Link import: *"Couldn't read that page"* | `/api/scrape` returned 429 because `JINA_API_KEY` isn't set, or 422 because Jina couldn't load the page | Set the key; for 422, use the Manual tab (MISTAKES #12) |
+| A fix doesn't show up after deploying | The PWA is still serving the old bundle | Close and reopen the app |
 
 ## Known constraints worth knowing before you dig in
 
-- `enrichFromPhoto` and `enrichFromText` both expect the model to return raw JSON (`response_format: json_object`) matching the schema documented in `ENRICH_SYSTEM` inside `groq.ts` — if a replacement model doesn't support JSON mode reliably, parsing will start failing silently (the app just treats a bad response as "AI unavailable").
-- `src/lib/scraper.ts` has site-specific handling (Amazon image CDN pattern, sites that block scraping outright like AJIO/Myntra/Flipkart) — if you add support for a new retailer, check whether it needs similar special-casing.
-- Weather is cached in `localStorage` per day (`src/lib/weather.ts`) — useful to know if you're debugging why a weather change isn't showing up.
+- `enrichFromPhoto` and `enrichFromText` both expect the model to return raw JSON (`response_format: json_object`) matching the schema documented in `ENRICH_SYSTEM` inside `groq.ts`. If a replacement model doesn't support JSON mode reliably, parsing starts failing silently, because the app treats a bad response as "AI unavailable".
+- Link import has site-specific handling in two places. Before adding a retailer, check whether it needs the same:
+  - `worker/scrape.ts` trims Amazon pages to the product section before Jina reads them, because Jina bills per token returned.
+  - `src/lib/scraper.ts` knows Amazon's image CDN pattern and skips microlink for sites that block it (AJIO, Myntra, Flipkart).
+- Weather is cached in `localStorage` per day (`src/lib/weather.ts`). Check there if a weather change isn't showing up.
+- D1 has no row-level security. Every query in `worker/` must filter on the verified `user_id`.
