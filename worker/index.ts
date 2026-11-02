@@ -37,6 +37,21 @@ async function route(request: Request, env: Env, userId: string, parts: string[]
   return action ? notFound() : handleTable(request, env.DB, userId, resource, id)
 }
 
+/**
+ * Where /api/login sends the user: ?next= if it is a page of this app, else home.
+ * Resolving against our own origin and comparing origins turns away //evil.com,
+ * /\evil.com and absolute URLs alike, so this cannot be used as an open redirect.
+ */
+function returnTo(request: Request): string {
+  const { origin, searchParams } = new URL(request.url)
+  const next = searchParams.get('next')
+  if (next?.startsWith('/')) {
+    const target = new URL(next, origin)
+    if (target.origin === origin && !target.pathname.startsWith('/api/')) return target.href
+  }
+  return `${origin}/`
+}
+
 // Static files and the SPA fallback are served before this runs (see wrangler.jsonc),
 // so anything here that is not an API route is a missing file.
 export default {
@@ -45,9 +60,9 @@ export default {
     if (prefix !== 'api' || !parts.length || parts.length > 3) return notFound()
 
     // Only ever reached by a full page load (see apiFetch): Access has just signed the
-    // user back in on the way here, so send them home.
+    // user back in on the way here, so send them back to the page they were on.
     if (parts[0] === 'login' && request.method === 'GET') {
-      return Response.redirect(new URL('/', request.url).href, 302)
+      return Response.redirect(returnTo(request), 302)
     }
 
     const who = await identify(request, env)

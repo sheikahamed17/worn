@@ -91,9 +91,13 @@ Cloudflare Access sits in front of the whole site, so a stranger never loads the
 The Worker still verifies Access's signed token on every `/api` call (`worker/auth.ts`),
 and uses its email as `user_id` — but only if that email is in `ALLOWED_EMAILS`, so an
 Access policy that is too broad still lets no stranger in (403). When the session
-lapses, Access answers fetches with a redirect; `apiFetch` catches it and does a full
-page load of `/api/login`, which lets Access show its sign-in and then lands back on
-`/`. Locally there is no Access: `DEV_USER_EMAIL` in `.dev.vars` stands in, on localhost only.
+lapses, Access answers fetches with a 401 (`apiFetch` sends `X-Requested-With` to get
+that instead of a redirect); `apiFetch` then does a full page load of
+`/api/login?next=<this page>`, which renews the session through Access — silently, or
+with an email code — and the Worker returns the user to that page. A 401 from `/api`
+therefore always means "sign in again": the Groq and Jina proxies turn upstream
+401/403 into 502. Locally there is no Access: `DEV_USER_EMAIL` in `.dev.vars` stands
+in, on localhost only.
 
 ## Data Flow
 

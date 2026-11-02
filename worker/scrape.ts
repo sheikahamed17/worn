@@ -22,6 +22,10 @@ export async function proxyScrape(request: Request, jinaKey: string | undefined)
 
   try {
     const upstream = await fetch(`https://r.jina.ai/${url}`, { headers })
+    // The app reads a 401 as "sign in again"; Jina refusing us is not that.
+    if (upstream.status === 401 || upstream.status === 403) {
+      return jsonError(502, `Jina refused the request (HTTP ${upstream.status})`)
+    }
     return new Response(upstream.body, {
       status: upstream.status,
       headers: { 'Content-Type': upstream.headers.get('content-type') ?? 'application/json' },

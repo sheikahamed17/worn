@@ -3,9 +3,10 @@ const REAUTH_KEY = 'worn_reauth_at'
 const REAUTH_COOLDOWN_MS = 60_000
 
 /**
- * Cloudflare Access answers a lapsed session with a redirect to its sign-in page,
- * which fetch cannot follow cross-origin. A full page load of /api/login lets Access
- * show that page; once signed in, the Worker sends the user back to the app.
+ * A lapsed Cloudflare Access session cannot be renewed from fetch: renewing means a
+ * trip through Access's sign-in pages on another origin. A full page load of
+ * /api/login makes that trip - silently while Access's global session lasts, with an
+ * email code once it has ended - and the Worker then returns the user to this page.
  */
 function reauthenticate(): void {
   try {
@@ -14,13 +15,23 @@ function reauthenticate(): void {
   } catch {
     // No sessionStorage (private mode): still worth one attempt.
   }
-  window.location.assign('/api/login')
+  const here = window.location.pathname + window.location.search
+  window.location.assign(`/api/login?next=${encodeURIComponent(here)}`)
 }
 
-/** fetch() for our Worker's /api routes. Access's session cookie rides along on its own. */
+/**
+ * fetch() for our Worker's /api routes. Access's session cookie rides along on its own.
+ *
+ * A 401 always means "sign in again": Access sends one for an expired session (thanks
+ * to X-Requested-With), and the Worker for a missing or invalid token. The Worker
+ * never passes an upstream 401 through.
+ */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(path, { ...init, redirect: 'manual' })
-  if (res.type === 'opaqueredirect') reauthenticate()
+  const headers = new Headers(init.headers)
+  // Without this, Access answers an expired session with a redirect to its sign-in page.
+  headers.set('X-Requested-With', 'XMLHttpRequest')
+  const res = await fetch(path, { ...init, headers, redirect: 'manual' })
+  if (res.status === 401 || res.type === 'opaqueredirect') reauthenticate()
   return res
 }
 

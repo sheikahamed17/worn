@@ -17,7 +17,8 @@ Retired (do not reuse): `qwen/qwen3.6-27b` (2026-09), `llama-3.3-70b-versatile` 
 The browser never holds the Groq key. `groqChat` posts to the Worker's `/api/groq`
 (`worker/groq.ts`), which requires a signed-in user, only forwards models listed in
 `src/lib/models.json`, caps `max_tokens`, and passes Groq's status, body and
-`retry-after` straight back.
+`retry-after` straight back — except 401/403 (Groq refusing the key), which become 502
+because the app reads any 401 as "sign in again".
 
 ```typescript
 async function groqChat(model: string, messages: unknown[], jsonMode = false) {

@@ -17,7 +17,9 @@ interface ChatBody {
  * Forwards a chat completion to Groq with the server-held key.
  *
  * Status, body and retry-after pass through untouched: groqChat reads all three to
- * tell a rate limit from a dead model from a bad image.
+ * tell a rate limit from a dead model from a bad image. The exception is 401/403:
+ * to the app a 401 means "sign in again" (see apiFetch), but these mean Groq refused
+ * the Worker's key, which no amount of signing in fixes.
  */
 export async function proxyGroq(request: Request, apiKey: string | undefined): Promise<Response> {
   if (!apiKey) return jsonError(500, 'GROQ_API_KEY is not set on the Worker')
@@ -37,6 +39,9 @@ export async function proxyGroq(request: Request, apiKey: string | undefined): P
     })
   } catch {
     return jsonError(502, 'could not reach Groq')
+  }
+  if (upstream.status === 401 || upstream.status === 403) {
+    return jsonError(502, `Groq refused the Worker's API key (HTTP ${upstream.status}) - check GROQ_API_KEY`)
   }
 
   const headers = new Headers({ 'Content-Type': upstream.headers.get('content-type') ?? 'application/json' })
