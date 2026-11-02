@@ -54,7 +54,7 @@ Worker secrets (`.dev.vars` locally, `npx wrangler secret put <NAME>` in product
 | `ACCESS_AUD` | Production: the Access application's AUD tag |
 | `ALLOWED_EMAILS` | Production: comma-separated emails that may use Worn — a second lock behind the Access policy |
 | `GROQ_API_KEY` | Groq API key (AI enrichment/suggestions/advisor) |
-| `JINA_API_KEY` | Optional — Jina's residential proxy for bot-protected shops |
+| `JINA_API_KEY` | Link import. Optional locally, needed in production: keyless Jina limits by IP, and Workers share Cloudflare's IPs |
 | `DEV_USER_EMAIL` | Local dev only — who you are on localhost |
 
 Optional build-time variables (`.env.example`): `VITE_DEFAULT_LAT` / `VITE_DEFAULT_LON`, fallback

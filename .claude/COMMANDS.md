@@ -42,7 +42,7 @@ npx wrangler login
 npm run deploy                                  # creates the D1 database + R2 bucket, writes their IDs into wrangler.jsonc — commit that
 npx wrangler d1 migrations apply worn --remote
 npx wrangler secret put GROQ_API_KEY
-npx wrangler secret put JINA_API_KEY            # optional
+npx wrangler secret put JINA_API_KEY            # free key from jina.ai - link import gets 429s without it
 ```
 Then protect it with Cloudflare Access: dashboard → Workers & Pages → worn →
 **Access** → Protect this Worker behind Access → All traffic → a policy allowing

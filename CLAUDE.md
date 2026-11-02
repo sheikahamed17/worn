@@ -39,4 +39,4 @@
 - Every SQL query in `worker/` filters on the verified `user_id`. D1 has no RLS.
 - Tailwind only — no inline styles, no CSS modules, no styled-components.
 - Env vars (build-time, optional): VITE_DEFAULT_LAT, VITE_DEFAULT_LON.
-- Worker secrets: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_EMAILS, GROQ_API_KEY, optional JINA_API_KEY (`wrangler secret put` in prod). Locally, `.dev.vars` holds GROQ_API_KEY and DEV_USER_EMAIL instead of the Access secrets. Never give a secret a `VITE_` prefix — Vite inlines those into the public bundle.
+- Worker secrets: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_EMAILS, GROQ_API_KEY, JINA_API_KEY (`wrangler secret put` in prod; keyless Jina 429s from Workers). Locally, `.dev.vars` holds GROQ_API_KEY and DEV_USER_EMAIL instead of the Access secrets. Never give a secret a `VITE_` prefix — Vite inlines those into the public bundle.

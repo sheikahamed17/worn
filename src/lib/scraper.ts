@@ -74,10 +74,13 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
           text = extractText(content, title)
         }
 
-        // images is an object { "https://...": { alt: "..." } }
+        // Jina's images summary, when present, maps alt text to URL (older responses
+        // keyed by URL). Without it the content's own markdown images are the list;
+        // in page order, so a product page's main photo comes first.
         const imgs: Record<string, unknown> = json?.data?.images ?? {}
-        const candidates = Object.keys(imgs).filter(
-          (u) => u.startsWith('http') && !SKIP_IMG.test(u)
+        const inContent = [...content.matchAll(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g)].map((m) => m[1])
+        const candidates = [...Object.keys(imgs), ...Object.values(imgs), ...inContent].filter(
+          (u): u is string => typeof u === 'string' && u.startsWith('http') && !SKIP_IMG.test(u)
         )
         // For Amazon, require the /images/I/ CDN path (product photos); others take first candidate
         jinaImageUrl = isAmazon

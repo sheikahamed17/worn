@@ -7,5 +7,6 @@ DEV_USER_EMAIL=you@example.com
 
 GROQ_API_KEY=gsk_...
 
-# Optional: Jina's residential proxy pool, for bot-protected shops
+# Optional locally (your own IP has Jina's keyless allowance to itself). Needed in
+# production: keyless Jina limits by IP, and Workers share Cloudflare's IPs.
 # JINA_API_KEY=jina_...

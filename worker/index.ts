@@ -9,7 +9,7 @@ interface Env extends AccessEnv {
   DB: D1Database
   IMAGES: R2Bucket
   GROQ_API_KEY?: string
-  /** Optional: unlocks Jina's residential proxy pool for bot-protected shops. */
+  /** Jina key for link import. Keyless Jina limits by IP, and Workers share Cloudflare's. */
   JINA_API_KEY?: string
 }
 

@@ -34,5 +34,5 @@
 	//   ACCESS_AUD          (required - the Access application's AUD tag)
 	//   ALLOWED_EMAILS      (required - comma-separated emails that may use Worn)
 	//   GROQ_API_KEY        (required)
-	//   JINA_API_KEY        (optional - Jina's residential proxy for bot-protected shops)
+	//   JINA_API_KEY        (needed for link import - keyless Jina limits by IP, and Workers share IPs)
 }
