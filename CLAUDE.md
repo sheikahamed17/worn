@@ -9,7 +9,7 @@
 
 ## Context Files (read on demand)
 - `.claude/ARCHITECTURE.md` — folder structure, data flow, key files
-- `.claude/DESIGN.md` — full design system (colors, fonts, components)
+- `DESIGN.md` (repo root) — full design system: tokens, components, rules. `PRODUCT.md` (root) — users, purpose, principles
 - `.claude/DATA_MODEL.md` — D1 tables, SQLite conventions, ownership, R2 photos
 - `.claude/FEATURES.md` — all features, scope (must/should/later)
 - `.claude/AI_INTEGRATION.md` — Groq API usage, prompts, pipelines
@@ -20,7 +20,7 @@
 ## Stack
 - React 18 + Vite
 - TypeScript
-- Tailwind CSS (custom config — see .claude/DESIGN.md)
+- Tailwind CSS (custom config — see DESIGN.md)
 - Framer Motion (animations)
 - Cloudflare D1 (database), R2 (photos), Access (sign-in)
 - Groq API (AI enrichment + recommendations)

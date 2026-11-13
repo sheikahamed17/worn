@@ -12,7 +12,7 @@ cost the mobile layout. This is the project's single hardest rule.
 
 ## Before reviewing
 
-Read `.claude/DESIGN.md` (design tokens, components) and `.claude/CONVENTIONS.md`
+Read `DESIGN.md` at the repo root (design tokens, components, rules) and `.claude/CONVENTIONS.md`
 (naming, component boundaries). Then read `tailwind.config.ts` so you know which
 tokens actually exist. Do not review from memory of generic Tailwind.
 

@@ -10,7 +10,7 @@ Scaffolds a screen that matches the existing ones rather than generic React.
 
 ## Before writing anything
 
-Read `.claude/CONVENTIONS.md`, `.claude/DESIGN.md`, and one existing screen
+Read `.claude/CONVENTIONS.md`, `DESIGN.md` (repo root), and one existing screen
 (`src/screens/Catalog.tsx` is the closest to a canonical example). Match what the
 code actually does, not what a default React generator would emit.
 
