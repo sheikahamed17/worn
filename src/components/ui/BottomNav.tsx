@@ -65,9 +65,10 @@ export default function BottomNav() {
               <div key="add" className="flex-1 flex justify-center">
                 <button
                   onClick={() => navigate('/add')}
-                  className="w-11 h-11 rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40]"
+                  aria-label="Add item"
+                  className="w-11 h-11 rounded-full bg-accent flex items-center justify-center text-bg shadow-glow"
                 >
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                     <path d="M10 4v12M4 10h12"/>
                   </svg>
                 </button>
@@ -80,6 +81,7 @@ export default function BottomNav() {
             <button
               key={i}
               onClick={() => navigate(tab.path!)}
+              aria-current={active ? 'page' : undefined}
               className={cn('flex-1 flex flex-col items-center gap-1', active ? 'text-accent' : 'text-text2')}
             >
               <Icon />
@@ -94,7 +96,7 @@ export default function BottomNav() {
         {/* Brand */}
         <div className="px-6 pt-8 pb-6 border-b border-border">
           <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.02em] leading-none">Worn</h1>
-          <p className="font-body text-[12px] text-text2 mt-1">Your wardrobe, organised</p>
+          <p className="font-body text-[12px] text-text2 mt-1">Your wardrobe, remembered.</p>
         </div>
 
         {/* Nav items */}
@@ -105,6 +107,7 @@ export default function BottomNav() {
               <button
                 key={path}
                 onClick={() => navigate(path)}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-xl text-left w-full transition-colors',
                   active

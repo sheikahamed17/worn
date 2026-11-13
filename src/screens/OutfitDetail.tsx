@@ -70,13 +70,14 @@ export default function OutfitDetail() {
     <motion.div className="pb-[136px]" {...PAGE}>
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-5">
-        <button onClick={() => navigate(-1)} className="text-text2 flex items-center gap-1.5">
-          <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {/* w-11 matches the spacer on the right, so the title sits truly centred. */}
+        <button onClick={() => navigate(-1)} aria-label="Back" className="w-11 h-11 text-text2 flex items-center flex-shrink-0">
+          <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 1L2 7.5 8 14"/>
           </svg>
         </button>
-        <h1 className="font-display font-light text-[22px] text-text1 tracking-[-0.01em]">{outfit.name}</h1>
-        <div className="w-10" />
+        <h1 className="font-display font-light text-[22px] text-text1 tracking-[-0.01em] leading-tight text-center min-w-0 px-2">{outfit.name}</h1>
+        <div className="w-11" />
       </div>
 
       {/* Outfit hero — 3 item cards */}
@@ -88,7 +89,7 @@ export default function OutfitDetail() {
             ) : (
               <div className="w-full h-[120px] rounded-xl bg-surface2 border border-border" />
             )}
-            <p className="font-display font-light text-text1 text-[12px] leading-tight">{item.name}</p>
+            <p className="font-display font-light text-text1 text-[14px] leading-tight">{item.name}</p>
             <p className="font-body text-text2 text-[11px]">{item.brand}</p>
           </div>
         ))}
@@ -98,13 +99,13 @@ export default function OutfitDetail() {
       {/* Stats */}
       <div className="mx-5 mb-5 flex bg-surface border border-border rounded-2xl overflow-hidden">
         {[
-          { label: 'Worn', value: `${outfit.wear_count} times` },
+          { label: 'Worn', value: `${outfit.wear_count} ${outfit.wear_count === 1 ? 'time' : 'times'}` },
           { label: 'Last worn', value: outfit.last_worn_at ? daysAgo(outfit.last_worn_at) : 'Never' },
           { label: 'Rating', value: logs.some((l) => l.rating) ? `★ ${avgRating.toFixed(1)}` : '—' },
         ].map((s, i, arr) => (
           <div key={s.label} className={`flex-1 py-3.5 text-center ${i < arr.length - 1 ? 'border-r border-border' : ''}`}>
-            <p className="font-body font-medium text-[10px] tracking-[0.08em] uppercase text-text2 mb-1.5">{s.label}</p>
-            <p className="font-display text-[18px] text-text1">{s.value}</p>
+            <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 mb-1.5">{s.label}</p>
+            <p className="font-display font-light text-[18px] text-text1">{s.value}</p>
           </div>
         ))}
       </div>

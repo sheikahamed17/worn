@@ -35,11 +35,11 @@ export default function Catalog() {
       <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-4">
         <div>
           <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Wardrobe</h1>
-          <p className="font-body text-[13px] text-text2 mt-0.5">{items.length} items</p>
+          <p className="font-body text-[13px] text-text2 mt-0.5">{items.length} {items.length === 1 ? 'item' : 'items'}</p>
         </div>
         <button
           onClick={() => navigate('/health')}
-          className="flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
+          className="tap-target relative flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
             <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
@@ -112,22 +112,13 @@ export default function Catalog() {
           {filtered.map((item) => (
             <motion.div
               key={item.id}
-              variants={{ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } }}
+              variants={{ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 } }}
             >
-              <ItemCard item={item} />
+              <ItemCard item={item} onClick={() => navigate(`/item/${item.id}`)} />
             </motion.div>
           ))}
         </motion.div>
       )}
-
-      {/* FAB */}
-      <motion.button
-        whileTap={{ scale: 0.95 }}
-        onClick={() => navigate('/add')}
-        className="fixed bottom-[88px] right-5 lg:bottom-8 lg:right-8 w-[52px] h-[52px] rounded-full bg-accent flex items-center justify-center text-bg shadow-[0_4px_20px_#C9A96E40] text-[28px] font-light leading-none z-30 lg:hidden"
-      >
-        +
-      </motion.button>
     </motion.main>
   )
 }

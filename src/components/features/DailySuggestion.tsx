@@ -1,15 +1,36 @@
 import { motion } from 'framer-motion'
-import type { DailySuggestion as DS } from '@/types'
+import type { DailySuggestion as DS, Occasion } from '@/types'
 import Skeleton from '@/components/ui/Skeleton'
+
+/** Why there is no suggestion: decided by the screen, which knows the outfits and filters. */
+export type SuggestionEmptyReason = 'no-outfits' | 'all-in-wash' | 'no-occasion' | 'unavailable'
 
 interface Props {
   suggestion: DS | null
   isLoading: boolean
+  emptyReason: SuggestionEmptyReason
+  occasion: Occasion | 'all'
   onWear: () => void
   onSkip: () => void
+  /** The empty card's "Try again": the screen knows whether weather or the pick failed. */
+  onRetry: () => void
 }
 
-export default function DailySuggestion({ suggestion, isLoading, onWear, onSkip }: Props) {
+function emptyCopy(reason: SuggestionEmptyReason, occasion: Occasion | 'all'): { title: string; body: string } {
+  const label = occasion.charAt(0).toUpperCase() + occasion.slice(1)
+  switch (reason) {
+    case 'no-outfits':
+      return { title: 'No suggestion available', body: 'Add outfits to get daily suggestions.' }
+    case 'all-in-wash':
+      return { title: 'Nothing clean to suggest', body: "Every outfit has something that needs washing. Mark items clean once they're washed." }
+    case 'no-occasion':
+      return { title: `No ${label} outfits ready`, body: `None of your clean outfits are tagged ${occasion}. Try All, or build one.` }
+    case 'unavailable':
+      return { title: 'No suggestion available', body: "Couldn't pick an outfit just now." }
+  }
+}
+
+export default function DailySuggestion({ suggestion, isLoading, emptyReason, occasion, onWear, onSkip, onRetry }: Props) {
   if (isLoading) {
     return (
       <div className="mx-5 mb-5 bg-surface border border-border rounded-[20px] p-[18px]">
@@ -34,10 +55,20 @@ export default function DailySuggestion({ suggestion, isLoading, onWear, onSkip 
   }
 
   if (!suggestion) {
+    const { title, body } = emptyCopy(emptyReason, occasion)
     return (
       <div className="mx-5 mb-5 bg-surface border border-border rounded-[20px] p-[18px] text-center">
-        <p className="font-display font-light text-text1 text-xl mb-2">No suggestion available</p>
-        <p className="font-body text-text2 text-[13px]">Add outfits to get daily suggestions.</p>
+        <p className="font-display font-light text-text1 text-xl mb-2">{title}</p>
+        <p className="font-body text-text2 text-[13px]">{body}</p>
+        {emptyReason === 'unavailable' && (
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            onClick={onRetry}
+            className="mt-4 h-11 px-6 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
+          >
+            Try again
+          </motion.button>
+        )}
       </div>
     )
   }

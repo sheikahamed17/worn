@@ -16,13 +16,13 @@ export default function AddItem() {
     <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-4">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-text2">
-          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 1L1 7l6 6"/>
+        <button onClick={() => navigate(-1)} aria-label="Back" className="w-11 h-11 flex items-center text-text2 flex-shrink-0">
+          <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 1L2 7.5 8 14"/>
           </svg>
         </button>
         <h1 className="font-display font-light text-[20px] text-text1">Add Item</h1>
-        <div className="w-5" />
+        <div className="w-11" />
       </div>
 
       <ItemIngestion onSuccess={handleSuccess} />

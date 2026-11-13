@@ -1,35 +1,38 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import WashBadge from './WashBadge'
 import type { Item } from '@/types'
 
 interface Props {
   item: Item
-  onClick?: () => void
+  onClick: () => void
 }
 
 export default function ItemCard({ item, onClick }: Props) {
-  const navigate = useNavigate()
-  const [imgError, setImgError] = useState(false)
   return (
-    <motion.div
+    <motion.button
+      type="button"
       whileTap={{ scale: 0.97 }}
-      onClick={onClick ?? (() => navigate(`/item/${item.id}`))}
-      className="bg-surface border border-border rounded-2xl overflow-hidden cursor-pointer"
+      onClick={onClick}
+      className="block w-full text-left bg-surface border border-border rounded-2xl overflow-hidden"
     >
-      {item.image_url && !imgError ? (
-        <img src={item.image_url} alt={item.name} className="w-full aspect-[3/4] object-cover" onError={() => setImgError(true)} />
-      ) : (
-        <div className="w-full aspect-[3/4] bg-surface2" />
-      )}
+      {/* The Graphite Felt frame is the placeholder: a missing or broken photo just leaves it showing. */}
+      <div className="w-full aspect-[3/4] bg-surface2">
+        {item.image_url && (
+          <img
+            src={item.image_url}
+            alt=""
+            className="w-full h-full object-cover"
+            onError={(e) => { e.currentTarget.hidden = true }}
+          />
+        )}
+      </div>
       <div className="p-3">
         <p className="font-display font-light text-text1 text-base leading-tight mb-0.5 truncate">{item.name}</p>
-        <div className="flex items-center justify-between mt-1.5">
-          <span className="font-body text-text2 text-[12px]">{item.brand ?? ''}</span>
-          <WashBadge state={item.wash_state} size="sm" />
+        <div className="flex items-center justify-between gap-2 mt-1.5">
+          <span className="font-body text-text2 text-[12px] truncate min-w-0">{item.brand ?? ''}</span>
+          <span className="flex-shrink-0"><WashBadge state={item.wash_state} size="sm" /></span>
         </div>
       </div>
-    </motion.div>
+    </motion.button>
   )
 }

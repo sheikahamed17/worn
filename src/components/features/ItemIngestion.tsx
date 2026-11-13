@@ -175,7 +175,12 @@ export default function ItemIngestion({ onSuccess }: Props) {
               disabled={isAnalyzing || !url}
               className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl flex items-center justify-center gap-2 mb-6 disabled:opacity-50"
             >
-              {isAnalyzing ? 'Analysing...' : '★ Analyse with AI'}
+              {!isAnalyzing && (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                </svg>
+              )}
+              {isAnalyzing ? 'Analysing...' : 'Analyse with AI'}
             </motion.button>
           </div>
         )}
@@ -209,7 +214,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
                 {isAnalyzing ? `Analysing ${photoThumbs.length} photo${photoThumbs.length !== 1 ? 's' : ''}...` : 'Tap to upload photos'}
               </p>
               {!isAnalyzing && (
-                <p className="font-body text-text2/50 text-[12px] px-6 text-center">
+                <p className="font-body text-text2 text-[12px] px-6 text-center">
                   Select multiple — e.g. product photo + style details screenshot
                 </p>
               )}
@@ -223,7 +228,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
                     <img src={src} alt="" className="w-full h-full object-cover" />
                     {isAnalyzing && (
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <div className="w-4 h-4 border-2 border-text1 border-t-transparent rounded-full animate-spin" />
                       </div>
                     )}
                   </div>
@@ -231,9 +236,10 @@ export default function ItemIngestion({ onSuccess }: Props) {
                 {!isAnalyzing && !preview && (
                   <button
                     onClick={() => fileRef.current?.click()}
+                    aria-label="Add more photos"
                     className="w-[72px] h-[72px] rounded-xl border border-dashed border-border bg-surface2 flex items-center justify-center flex-shrink-0"
                   >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-text2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-text2" aria-hidden="true">
                       <path d="M12 5v14M5 12h14"/>
                     </svg>
                   </button>
@@ -331,7 +337,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
                             <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
                           </svg>
-                          <span className="font-body text-[9px] text-text2">Add photo</span>
+                          <span className="font-body text-[10px] text-text2">Add photo</span>
                         </>
                       )}
                     </div>
@@ -340,7 +346,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
                   {preview.image_url && (
                     <div className="absolute inset-0 bg-black/0 active:bg-black/30 transition-colors flex items-center justify-center">
                       <div className="opacity-0 active:opacity-100 transition-opacity bg-black/60 rounded-full p-1">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-text1" aria-hidden="true">
                           <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
                         </svg>
                       </div>

@@ -9,7 +9,8 @@ interface Props {
 const config: Record<WashState, { label: string; className: string; icon: string }> = {
   clean:      { label: 'Clean',      className: 'bg-success-bg text-success border-success-border',   icon: '✓' },
   worn:       { label: 'Worn',       className: 'bg-warning-bg text-warning border-warning-border',   icon: '↺' },
-  needs_wash: { label: 'Needs wash', className: 'bg-danger-bg text-danger border-danger-border',      icon: '⚠' },
+  // U+FE0E keeps ⚠ a text glyph; without it iOS draws a yellow emoji.
+  needs_wash: { label: 'Needs wash', className: 'bg-danger-bg text-danger border-danger-border',      icon: '⚠︎' },
 }
 
 export default function WashBadge({ state, size = 'md' }: Props) {

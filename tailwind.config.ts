@@ -10,7 +10,7 @@ export default {
         surface2: '#1E1E1E',
         border: '#2A2A2A',
         text1: '#F0EBE0',
-        text2: '#7A7570',
+        text2: '#8B8681',
         accent: '#C9A96E',
         'accent-bg': '#C9A96E1A',
         'accent-border': '#C9A96E33',
@@ -27,6 +27,10 @@ export default {
       fontFamily: {
         display: ['Cormorant Garamond', 'serif'],
         body: ['DM Sans', 'sans-serif'],
+      },
+      boxShadow: {
+        // The one shadow in the system: under the floating round add buttons only.
+        glow: '0 4px 20px #C9A96E40',
       },
     },
   },

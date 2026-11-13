@@ -74,7 +74,9 @@ export default function AdvisorResult({ analysis, candidate, userItems, onSaveTo
         {/* Outfit unlock */}
         <div className="bg-accent-bg border border-accent/20 rounded-xl p-3.5 mb-4">
           <p className="font-body font-medium text-[14px] text-accent flex items-center gap-1.5 mb-0.5">
-            <span>★</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" aria-hidden="true">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+            </svg>
             +{analysis.outfitUnlocks} new outfit combinations unlocked
           </p>
           <p className="font-body text-[12px] text-text2">Based on your current {userItems.length} items</p>

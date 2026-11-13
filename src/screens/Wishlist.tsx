@@ -53,7 +53,7 @@ export default function Wishlist() {
     <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
       {/* Header */}
       <div className="flex items-center gap-3 px-5 pt-3 pb-4">
-        <button onClick={() => navigate(-1)} className="text-text2 flex items-center flex-shrink-0">
+        <button onClick={() => navigate(-1)} aria-label="Back" className="text-text2 flex items-center flex-shrink-0 p-[18px] -m-[18px]">
           <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 1L2 7.5 8 14"/>
           </svg>

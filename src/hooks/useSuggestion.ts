@@ -14,6 +14,9 @@ export function useSuggestion() {
   const setSuggestion = useAppStore((s) => s.setSuggestion)
   const setSuggestionDate = useAppStore((s) => s.setSuggestionDate)
   const [isLoading, setIsLoading] = useState(false)
+  // Whether a pick has actually run. Until then an empty result means "not yet",
+  // not "nothing found", and the screen should keep showing the skeleton.
+  const [attempted, setAttempted] = useState(false)
 
   const generate = useCallback(async (force = false) => {
     if (!outfits?.length || !weather) return
@@ -66,10 +69,11 @@ export function useSuggestion() {
       }
     } finally {
       setIsLoading(false)
+      setAttempted(true)
     }
   }, [outfits, weather, activeOccasion, setSuggestion, setSuggestionDate])
 
   const refresh = useCallback(() => generate(true), [generate])
 
-  return { suggestion, isLoading, generate, refresh }
+  return { suggestion, isLoading, attempted, generate, refresh }
 }

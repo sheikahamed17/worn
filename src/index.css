@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Sans:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300&family=DM+Sans:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -12,11 +12,41 @@
     overscroll-behavior: none;
   }
 
+  /* The root element is what scrolls in Chromium, so hiding the bar on body alone missed it. */
+  html,
   body {
     scrollbar-width: none;
   }
 
+  html::-webkit-scrollbar,
   body::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Keyboard focus: a gold hairline, matching the inputs' gold focus border. */
+  :focus-visible {
+    outline: 1px solid theme('colors.accent');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: theme('colors.accent-border');
+    color: theme('colors.text1');
+  }
+
+  input,
+  textarea {
+    caret-color: theme('colors.accent');
+  }
+}
+
+@layer utilities {
+  /* Grows a small control's touch area (8px a side by default) without changing how it looks,
+     so a 28px chip reaches the 44px minimum. Set --tap-grow for smaller controls.
+     The element must be positioned (relative, absolute or fixed) for the overlay to anchor to it. */
+  .tap-target::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--tap-grow, 8px) * -1);
   }
 }

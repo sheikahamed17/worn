@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useItem, useUpdateWashState, useDeleteItem, useUpdateItem, useIncrementWearCount } from '@/hooks/useItems'
 import { useOutfits } from '@/hooks/useOutfits'
+import BottomSheet from '@/components/ui/BottomSheet'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import Skeleton from '@/components/ui/Skeleton'
 import { formatDate, daysAgo, compressImage } from '@/lib/utils'
@@ -15,8 +16,11 @@ const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity
 const WASH_OPTIONS: { value: WashState; label: string; icon: string }[] = [
   { value: 'clean', label: 'Clean', icon: '✓' },
   { value: 'worn', label: 'Wore it', icon: '↺' },
-  { value: 'needs_wash', label: 'Needs Wash', icon: '⚠' },
+  // U+FE0E keeps ⚠ a text glyph; without it iOS draws a yellow emoji.
+  { value: 'needs_wash', label: 'Needs wash', icon: '⚠︎' },
 ]
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
 
@@ -145,7 +149,7 @@ export default function ItemDetail() {
           )}
           {uploadingImg && (
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-2 border-text1 border-t-transparent rounded-full animate-spin" />
             </div>
           )}
         </button>
@@ -153,7 +157,8 @@ export default function ItemDetail() {
         {/* Float buttons over image */}
         <button
           onClick={() => navigate(-1)}
-          className="absolute top-[52px] left-5 z-10 w-9 h-9 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-white"
+          aria-label="Back"
+          className="tap-target absolute top-[52px] left-5 z-10 w-9 h-9 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-text1"
         >
           <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 1L2 7.5 8 14"/>
@@ -161,23 +166,34 @@ export default function ItemDetail() {
         </button>
         <button
           onClick={() => setShowActions(true)}
-          className="absolute top-[52px] right-5 z-10 w-9 h-9 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-white font-body text-lg pb-1"
+          aria-label="Item actions"
+          className="tap-target absolute top-[52px] right-5 z-10 w-9 h-9 bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-text1"
         >
-          ···
+          <svg width="16" height="4" viewBox="0 0 16 4" fill="currentColor" aria-hidden="true">
+            <circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="14" cy="2" r="1.5"/>
+          </svg>
         </button>
 
         {/* Floating detail card */}
         <div className="bg-surface rounded-t-[24px] -mt-20 relative z-10 px-5 pb-10 min-h-[520px]">
           <div className="w-9 h-1 bg-border rounded-full mx-auto my-3.5" />
 
-          <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] mb-1">{item.name}</h1>
+          <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] leading-tight mb-1">{item.name}</h1>
           <p className="font-body text-[13px] text-text2 mb-4">{item.brand}</p>
 
           {/* Metadata */}
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
             {item.color.length > 0 && (
               <div className="flex items-center gap-1.5 font-body text-[13px] text-text2">
-                <div className="w-[18px] h-[18px] rounded-full border border-border flex-shrink-0" style={{ background: item.color[0] === 'off-white' || item.color[0] === 'cream' ? '#F5F0E8' : item.color[0] }} />
+                {/* The garment's own colour comes from item data, so it is an SVG fill rather than a
+                    class. off-white and cream are not CSS colour names; Linen Cream stands in. */}
+                <svg width="18" height="18" viewBox="0 0 18 18" className="flex-shrink-0" aria-hidden="true">
+                  {item.color[0] === 'off-white' || item.color[0] === 'cream' ? (
+                    <circle cx="9" cy="9" r="8.5" className="fill-text1 stroke-border" strokeWidth="1" />
+                  ) : (
+                    <circle cx="9" cy="9" r="8.5" fill={item.color[0]} className="stroke-border" strokeWidth="1" />
+                  )}
+                </svg>
                 {item.color[0]}
               </div>
             )}
@@ -225,12 +241,12 @@ export default function ItemDetail() {
           <div className="flex mb-5">
             {[
               { label: 'Last worn', value: item.last_worn_at ? daysAgo(item.last_worn_at) : 'Never' },
-              { label: 'Total wears', value: `${item.wear_count} times` },
-              { label: 'In outfits', value: `${itemOutfits.length} outfits` },
+              { label: 'Total wears', value: plural(item.wear_count, 'time') },
+              { label: 'In outfits', value: plural(itemOutfits.length, 'outfit') },
             ].map((s, i, arr) => (
               <div key={s.label} className={`flex-1 text-center py-1 ${i < arr.length - 1 ? 'border-r border-border' : ''}`}>
                 <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 mb-1.5">{s.label}</p>
-                <p className="font-display text-[18px] text-text1">{s.value}</p>
+                <p className="font-display font-light text-[18px] text-text1">{s.value}</p>
               </div>
             ))}
           </div>
@@ -264,107 +280,77 @@ export default function ItemDetail() {
       </motion.div>
 
       {/* Action sheet */}
-      <AnimatePresence>
-        {showActions && (
-          <>
-            <motion.div
-              className="fixed inset-0 bg-black/40 z-40"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setShowActions(false)}
-            />
-            <motion.div
-              className="fixed bottom-0 left-0 right-0 z-50 bg-surface rounded-t-[24px] px-5 pb-10 pt-3"
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            >
-              <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
-              <button
-                onClick={openEdit}
-                className="w-full h-[52px] flex items-center gap-3 font-body text-[15px] text-text1 border-b border-border"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-                Edit item
-              </button>
-              <button
-                onClick={handleDelete}
-                className="w-full h-[52px] flex items-center gap-3 font-body text-[15px] text-red-500"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-                </svg>
-                Delete item
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <BottomSheet isOpen={showActions} onClose={() => setShowActions(false)}>
+        <button
+          onClick={openEdit}
+          className="w-full h-[52px] flex items-center gap-3 font-body text-[15px] text-text1 border-b border-border"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-text2">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Edit item
+        </button>
+        <button
+          onClick={handleDelete}
+          className="w-full h-[52px] flex items-center gap-3 font-body text-[15px] text-danger"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+          </svg>
+          Delete item
+        </button>
+      </BottomSheet>
 
       {/* Edit sheet */}
-      <AnimatePresence>
-        {showEdit && (
-          <>
-            <motion.div
-              className="fixed inset-0 bg-black/40 z-40"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setShowEdit(false)}
+      <BottomSheet isOpen={showEdit} onClose={() => setShowEdit(false)}>
+        <p className="font-display font-light text-[20px] text-text1 mb-5">Edit item</p>
+        <div className="flex flex-col gap-3 mb-5">
+          <input
+            type="text"
+            value={editForm.name}
+            onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+            placeholder="Item name"
+            className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+          />
+          <div className="flex gap-3">
+            <input
+              type="text"
+              value={editForm.brand}
+              onChange={(e) => setEditForm((f) => ({ ...f, brand: e.target.value }))}
+              placeholder="Brand"
+              className="flex-1 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
             />
-            <motion.div
-              className="fixed bottom-0 left-0 right-0 z-50 bg-surface rounded-t-[24px] px-5 pb-10 pt-3"
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            >
-              <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
-              <p className="font-display font-light text-[20px] text-text1 mb-5">Edit item</p>
-              <div className="flex flex-col gap-3 mb-5">
-                <input
-                  type="text"
-                  value={editForm.name}
-                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="Item name"
-                  className="bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
-                />
-                <div className="flex gap-3">
-                  <input
-                    type="text"
-                    value={editForm.brand}
-                    onChange={(e) => setEditForm((f) => ({ ...f, brand: e.target.value }))}
-                    placeholder="Brand"
-                    className="flex-1 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={editForm.size}
-                    onChange={(e) => setEditForm((f) => ({ ...f, size: e.target.value }))}
-                    placeholder="Size"
-                    className="w-24 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setEditForm((f) => ({ ...f, category: c }))}
-                      className={`font-body font-medium text-xs px-3 py-1.5 rounded-full border capitalize transition-colors ${
-                        editForm.category === c ? 'border-accent text-accent bg-accent-bg' : 'border-border text-text2 bg-surface2'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={handleSaveEdit}
-                disabled={updateItem.isPending}
-                className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl disabled:opacity-50"
+            <input
+              type="text"
+              value={editForm.size}
+              onChange={(e) => setEditForm((f) => ({ ...f, size: e.target.value }))}
+              placeholder="Size"
+              className="w-24 bg-surface2 border border-border rounded-xl px-4 py-3.5 text-text1 font-body text-sm placeholder:text-text2 focus:border-accent outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setEditForm((f) => ({ ...f, category: c }))}
+                className={`font-body font-medium text-xs px-3 py-1.5 rounded-full border capitalize transition-colors ${
+                  editForm.category === c ? 'border-accent text-accent bg-accent-bg' : 'border-border text-text2 bg-surface2'
+                }`}
               >
-                {updateItem.isPending ? 'Saving...' : 'Save'}
-              </motion.button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          onClick={handleSaveEdit}
+          disabled={updateItem.isPending}
+          className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl disabled:opacity-50"
+        >
+          {updateItem.isPending ? 'Saving...' : 'Save'}
+        </motion.button>
+      </BottomSheet>
     </>
   )
 }

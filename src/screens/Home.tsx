@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAppStore } from '@/store/useAppStore'
@@ -7,8 +7,9 @@ import { useWeather } from '@/hooks/useWeather'
 import { useSuggestion } from '@/hooks/useSuggestion'
 import { useOutfits } from '@/hooks/useOutfits'
 import { useLogWear } from '@/hooks/useOutfits'
+import BottomSheet from '@/components/ui/BottomSheet'
 import OccasionFilter from '@/components/ui/OccasionFilter'
-import DailySuggestion from '@/components/features/DailySuggestion'
+import DailySuggestion, { type SuggestionEmptyReason } from '@/components/features/DailySuggestion'
 import RatingPrompt from '@/components/features/RatingPrompt'
 import WeatherOverrideSheet from '@/components/features/WeatherOverrideSheet'
 import { daysAgo } from '@/lib/utils'
@@ -28,10 +29,31 @@ export default function Home() {
   const user = useAppStore((s) => s.user)
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const setActiveOccasion = useAppStore((s) => s.setActiveOccasion)
-  const { data: weather } = useWeather()
-  const { suggestion, isLoading, generate, refresh } = useSuggestion()
-  const { data: outfits = [] } = useOutfits()
+  const { data: weather, isPending: weatherPending, refetch: refetchWeather } = useWeather()
+  const { suggestion, isLoading, attempted, generate, refresh } = useSuggestion()
+  const { data: outfits = [], isPending: outfitsPending } = useOutfits()
   const logWear = useLogWear()
+
+  // Same filters useSuggestion applies, so an empty card can name the real reason
+  // instead of always asking for outfits the owner may already have.
+  const cleanOutfits = outfits.filter((o) => (o.items ?? []).every((i) => i.wash_state !== 'needs_wash'))
+  const emptyReason: SuggestionEmptyReason = !outfits.length
+    ? 'no-outfits'
+    : !cleanOutfits.length
+      ? 'all-in-wash'
+      : activeOccasion !== 'all' && !cleanOutfits.some((o) => o.occasion_tags.includes(activeOccasion))
+        ? 'no-occasion'
+        : 'unavailable'
+  // Weather can take up to 8s while geolocation decides, and the pick itself runs in an
+  // effect after the first paint. Until both have happened there is nothing to judge, so
+  // show the skeleton rather than flashing "unavailable". A weather fetch that failed is
+  // not pending, so it falls through to the card's Try again instead of spinning forever.
+  const suggestionLoading =
+    isLoading ||
+    outfitsPending ||
+    (emptyReason === 'unavailable' && (weatherPending || (!!weather && !attempted)))
+  // generate() needs weather, so without it a retry has to fetch the weather first.
+  const retrySuggestion = () => (weather ? refresh() : refetchWeather())
 
   useEffect(() => { generate() }, [generate])
 
@@ -88,7 +110,8 @@ export default function Home() {
             </div>
             <button
               onClick={() => setShowMenu(true)}
-              className="w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0 active:bg-surface"
+              aria-label="Account"
+              className="tap-target relative w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0 active:bg-surface"
             >
               {firstName.charAt(0).toUpperCase()}
             </button>
@@ -96,7 +119,7 @@ export default function Home() {
           {weather && (
             <button
               onClick={() => setShowWeather(true)}
-              className="inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 active:bg-surface"
+              className="tap-target relative inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 active:bg-surface"
             >
               <svg viewBox="0 0 14 14" fill="currentColor" className="w-3.5 h-3.5 text-warning">
                 <circle cx="7" cy="7" r="3"/>
@@ -118,7 +141,15 @@ export default function Home() {
         <RatingPrompt />
 
         {/* Daily suggestion */}
-        <DailySuggestion suggestion={suggestion} isLoading={isLoading} onWear={handleWear} onSkip={refresh} />
+        <DailySuggestion
+          suggestion={suggestion}
+          isLoading={suggestionLoading}
+          emptyReason={emptyReason}
+          occasion={activeOccasion}
+          onWear={handleWear}
+          onSkip={refresh}
+          onRetry={retrySuggestion}
+        />
 
         {/* Recently worn */}
         {recentWorn.length > 0 && (
@@ -143,35 +174,15 @@ export default function Home() {
       </motion.main>
 
       {/* Profile sheet — rendered outside motion.main so fixed positioning is relative to viewport */}
-      <AnimatePresence>
-        {showMenu && (
-          <>
-            <motion.div
-              className="fixed inset-0 bg-black/50 z-40"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowMenu(false)}
-            />
-            <motion.div
-              className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border rounded-t-2xl px-5 pb-10 pt-4"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            >
-              <div className="w-9 h-1 bg-border rounded-full mx-auto mb-5" />
-              <p className="font-body text-[13px] text-text2 mb-4">{user?.email}</p>
-              <button
-                onClick={async () => { setShowMenu(false); await signOut() }}
-                className="w-full h-12 bg-danger-bg border border-danger-border text-danger font-body font-medium text-[15px] rounded-xl"
-              >
-                Sign out
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <BottomSheet isOpen={showMenu} onClose={() => setShowMenu(false)}>
+        <p className="font-body text-[13px] text-text2 mb-4">{user?.email}</p>
+        <button
+          onClick={async () => { setShowMenu(false); await signOut() }}
+          className="w-full h-12 bg-danger-bg border border-danger-border text-danger font-body font-medium text-[15px] rounded-xl"
+        >
+          Sign out
+        </button>
+      </BottomSheet>
 
       <WeatherOverrideSheet
         isOpen={showWeather}

@@ -29,8 +29,7 @@ export default function OutfitCard({ outfit, size = 'sm' }: Props) {
               key={i}
               src={url!}
               alt=""
-              className="w-[52px] h-[52px] rounded-lg border-[1.5px] border-bg object-cover"
-              style={{ marginTop: i > 0 ? -12 : 0 }}
+              className={`w-[52px] h-[52px] rounded-lg border-[1.5px] border-bg object-cover ${i > 0 ? '-mt-3' : ''}`}
             />
           )) : <div className="w-14 h-14 bg-surface2 rounded-lg" />}
         </div>

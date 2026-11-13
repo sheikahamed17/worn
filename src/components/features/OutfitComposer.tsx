@@ -91,8 +91,9 @@ export default function OutfitComposer({ onSuccess }: Props) {
       </div>
 
       {/* Selected items tray */}
-      <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 px-5 mb-3">Selected items</p>
-      <div className="flex gap-3 px-5 pb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 px-5 mb-1">Selected items</p>
+      {/* pt-2: the scroller clips vertically too, and the remove badges poke 8px above each thumbnail. */}
+      <div className="flex gap-3 px-5 pt-2 pb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {selectedItems.map((item) => (
           <div key={item.id} className="flex flex-col items-center gap-1.5 flex-shrink-0">
             <div className="relative w-16 h-16">
@@ -103,9 +104,12 @@ export default function OutfitComposer({ onSuccess }: Props) {
               )}
               <button
                 onClick={() => toggleItem(item)}
-                className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-surface border border-border rounded-full flex items-center justify-center text-text2 text-[9px] leading-none"
+                aria-label={`Remove ${item.name}`}
+                className="tap-target [--tap-grow:12px] absolute -top-2 -right-2 w-5 h-5 bg-surface border border-border rounded-full flex items-center justify-center text-text2"
               >
-                ×
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <path d="M1 1l6 6M7 1L1 7"/>
+                </svg>
               </button>
             </div>
             <span className="font-body text-[11px] text-text2 text-center max-w-[60px] truncate">{item.category}</span>
@@ -201,7 +205,9 @@ export default function OutfitComposer({ onSuccess }: Props) {
               <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={() => toggleItem(item)}
-                className={`w-7 h-7 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
+                aria-label={`${selected ? 'Remove' : 'Add'} ${item.name}`}
+                aria-pressed={selected}
+                className={`tap-target relative w-7 h-7 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
                   selected ? 'border-accent bg-accent-bg text-accent' : 'border-border bg-surface2 text-text2'
                 }`}
               >
