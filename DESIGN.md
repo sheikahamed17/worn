@@ -86,6 +86,11 @@ components:
     textColor: "{colors.text2}"
     rounded: "{rounded.lg}"
     height: "44px"
+  button-destructive:
+    backgroundColor: "{colors.danger-bg}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.md}"
+    height: "44px"
   input:
     backgroundColor: "{colors.surface2}"
     textColor: "{colors.text1}"
@@ -253,6 +258,7 @@ Tailored and quiet: flat, full-width on forms, with a small firm shrink when pre
 - **Primary:** Champagne Gold fill, Atelier Black label, DM Sans 500 15px, 52px tall, full width. Disabled drops to 50% opacity.
 - **Ghost:** transparent with a 1px Seam Gray border and a Linen Cream label; otherwise identical to primary. It pairs with primary for the secondary choice.
 - **Compact:** 44px tall, 13–14px label, used in pairs side by side (gold primary + Graphite Felt secondary with a Warm Ash label, or two ghosts on the suggestion card at 10px corners).
+- **Destructive:** never a solid red fill. A delete's final button is a compact one in the Wash Red tint (danger-bg fill, danger-border edge, Wash Red label), paired with a ghost Cancel; menu rows that lead to it are plain Wash Red text with a trash icon.
 - **Press:** scale to 0.97 (Framer Motion `whileTap`). There's no hover lift; colour changes are 150ms transitions.
 
 ### Chips
@@ -281,7 +287,7 @@ Tailored and quiet: flat, full-width on forms, with a small firm shrink when pre
 ### Accessibility in the controls
 - **Keyboard focus:** every focusable element gets a 1px Champagne Gold outline 2px out (`:focus-visible`), the same gold as the input focus border. Text selection uses Champagne Edge behind Linen Cream.
 - **Touch targets:** small controls (header chips, the round photo and account buttons, the composer's remove badge) keep their look but grow their hit area to at least 44px with the `tap-target` utility (8px a side by default, more via `--tap-grow`). Chevron-only back buttons get the same effect from padding cancelled by a negative margin.
-- **Names:** every icon-only button has an `aria-label` ("Back", "Item actions", "Add item", "New outfit", "Account"), and the current tab carries `aria-current="page"`.
+- **Names:** every icon-only button has an `aria-label` ("Back", "Item actions", "Outfit actions", "Add item", "New outfit", "Account"), and the current tab carries `aria-current="page"`.
 - **Icons are drawn, not typed:** controls use SVG line icons (1.5–2px stroke). Glyphs survive only as text marks: ✓ ↺ ⚠ in wash state (⚠ with U+FE0E so iOS doesn't turn it into an emoji) and ★ for ratings.
 
 ### Wash Badge (signature)
@@ -294,7 +300,7 @@ Used for setting wash state on an item. A Graphite Felt track with 12px corners 
 The Advisor's measures. A 6px fully round Seam Gray track; the fill is Clean Green, Champagne Gold or Wash Red by score, and it grows from zero over 700ms ease-out when the result appears.
 
 ### Bottom Sheet
-Charcoal Cloth with 24px top corners, padded 12px top, 20px sides and 32px bottom, with a 36 × 4px round Seam Gray handle. It springs up (stiffness 400, damping 40) over a black 60% blurred backdrop. Every sheet in the app (item actions, edit item, account, weather) uses this one component, so don't hand-roll another.
+Charcoal Cloth with 24px top corners, padded 12px top, 20px sides and 32px bottom, with a 36 × 4px round Seam Gray handle. It springs up (stiffness 400, damping 40) over a black 60% blurred backdrop. Every sheet in the app (item and outfit actions, edit item, account, weather) uses this one component, so don't hand-roll another. Deleting an item or outfit asks once more inside the sheet itself, which swaps its menu for the confirmation; never a browser `confirm()`.
 
 ### Motion
 Quiet and quick. Screens cross-fade in 150ms. Cards that arrive with data rise 8px as they fade in, and the wardrobe grid staggers them by 60ms. Sheets slide up from the bottom on a firm, well-damped spring (stiffness 400, damping 40). Nothing bounces, and nothing loops except loading skeletons.

@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useOutfit, useLogWear } from '@/hooks/useOutfits'
+import { useOutfit, useLogWear, useDeleteOutfit } from '@/hooks/useOutfits'
 import { useWeather } from '@/hooks/useWeather'
 import { useAppStore } from '@/store/useAppStore'
 import { getWearLogs } from '@/lib/data/wearlog'
 import { useQuery } from '@tanstack/react-query'
 import Skeleton from '@/components/ui/Skeleton'
+import BottomSheet from '@/components/ui/BottomSheet'
 import { daysAgo, formatDate } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -19,6 +21,11 @@ export default function OutfitDetail() {
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const userId = useAppStore((s) => s.user?.id ?? '')
   const logWear = useLogWear()
+  const deleteOutfit = useDeleteOutfit()
+  const [showActions, setShowActions] = useState(false)
+  // Deleting asks once more, inside the same sheet. Reset on open, not on close,
+  // so the sheet doesn't swap back to the menu while it slides away.
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const { data: logs = [] } = useQuery({
     queryKey: ['wearlogs', id],
@@ -40,6 +47,24 @@ export default function OutfitDetail() {
       navigate('/home')
     } catch {
       toast.error('Failed to log wear')
+    }
+  }
+
+  function openActions() {
+    setConfirmingDelete(false)
+    setShowActions(true)
+  }
+
+  async function handleDelete() {
+    if (!outfit) return
+    try {
+      await deleteOutfit.mutateAsync(outfit.id)
+      setShowActions(false)
+      toast.success('Outfit deleted')
+      // replace: Back must not land on an outfit that no longer exists.
+      navigate('/outfits', { replace: true })
+    } catch {
+      toast.error('Failed to delete outfit')
     }
   }
 
@@ -67,17 +92,22 @@ export default function OutfitDetail() {
   const avgRating = logs.filter((l) => l.rating).reduce((acc, l) => acc + (l.rating ?? 0), 0) / (logs.filter((l) => l.rating).length || 1)
 
   return (
+    <>
     <motion.div className="pb-[136px]" {...PAGE}>
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-3 pb-5">
-        {/* w-11 matches the spacer on the right, so the title sits truly centred. */}
+        {/* w-11 matches the actions button on the right, so the title sits truly centred. */}
         <button onClick={() => navigate(-1)} aria-label="Back" className="w-11 h-11 text-text2 flex items-center flex-shrink-0">
           <svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 1L2 7.5 8 14"/>
           </svg>
         </button>
         <h1 className="font-display font-light text-[22px] text-text1 tracking-[-0.01em] leading-tight text-center min-w-0 px-2">{outfit.name}</h1>
-        <div className="w-11" />
+        <button onClick={openActions} aria-label="Outfit actions" className="w-11 h-11 text-text2 flex items-center justify-end flex-shrink-0">
+          <svg width="16" height="4" viewBox="0 0 16 4" fill="currentColor" aria-hidden="true">
+            <circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="14" cy="2" r="1.5"/>
+          </svg>
+        </button>
       </div>
 
       {/* Outfit hero — 3 item cards */}
@@ -179,5 +209,43 @@ export default function OutfitDetail() {
         </motion.button>
       </div>
     </motion.div>
+
+    {/* Action sheet */}
+    <BottomSheet isOpen={showActions} onClose={() => setShowActions(false)}>
+      {confirmingDelete ? (
+        <div>
+          <p className="font-display font-light text-[22px] text-text1 leading-tight mb-2">Delete “{outfit.name}”?</p>
+          <p className="font-body text-[13px] text-text2 leading-relaxed mb-5">The items stay in your wardrobe and keep their wear counts.</p>
+          <div className="flex gap-2.5">
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setShowActions(false)}
+              className="flex-1 h-11 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
+            >
+              Cancel
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={handleDelete}
+              disabled={deleteOutfit.isPending}
+              className="flex-1 h-11 bg-danger-bg border border-danger-border text-danger font-body font-medium text-[13px] rounded-[10px] disabled:opacity-50"
+            >
+              {deleteOutfit.isPending ? 'Deleting...' : 'Delete outfit'}
+            </motion.button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setConfirmingDelete(true)}
+          className="w-full h-[52px] flex items-center gap-3 font-body text-[15px] text-danger"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+          </svg>
+          Delete outfit
+        </button>
+      )}
+    </BottomSheet>
+    </>
   )
 }

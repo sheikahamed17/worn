@@ -46,7 +46,16 @@ export function useDeleteOutfit() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useMutation({
     mutationFn: (id: string) => deleteOutfit(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['outfits', userId] }),
+    onSuccess: (_r, id) => {
+      // Today's pick is kept for the whole day. If it was this outfit, drop it so
+      // Home picks again instead of offering an outfit that no longer exists.
+      const { suggestion, setSuggestion, setSuggestionDate } = useAppStore.getState()
+      if (suggestion?.outfit.id === id) {
+        setSuggestion(null)
+        setSuggestionDate(null)
+      }
+      qc.invalidateQueries({ queryKey: ['outfits', userId] })
+    },
   })
 }
 

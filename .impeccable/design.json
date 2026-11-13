@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T16:51:56.968Z",
+  "generatedAt": "2026-11-13T20:22:16.935Z",
   "title": "Design System: Worn",
   "extensions": {
     "colorMeta": {
@@ -359,6 +359,14 @@
       "description": "The secondary choice beside a primary: transparent with a Seam Gray border.",
       "html": "<button class=\"ds-btn-ghost\">Not now</button>",
       "css": ".ds-btn-ghost { width: 100%; height: 52px; background: transparent; color: #F0EBE0; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 15px; border: 1px solid #2A2A2A; border-radius: 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; } .ds-btn-ghost:hover { border-color: #8B8681; } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: none; border-color: #C9A96E; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "A delete's final, confirming button: compact, in the Wash Red tint, never a solid red fill. It pairs with a ghost Cancel inside the action sheet.",
+      "html": "<button class=\"ds-btn-destructive\">Delete outfit</button>",
+      "css": ".ds-btn-destructive { height: 44px; padding: 0 20px; background: #E05C5C1A; color: #E05C5C; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px; border: 1px solid #E05C5C33; border-radius: 10px; cursor: pointer; transition: transform 0.15s; } .ds-btn-destructive:active { transform: scale(0.97); } .ds-btn-destructive:disabled { opacity: 0.5; } .ds-btn-destructive:focus-visible { outline: 1px solid #C9A96E; outline-offset: 2px; }"
     },
     {
       "name": "Text Input",

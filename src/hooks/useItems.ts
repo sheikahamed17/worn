@@ -70,6 +70,16 @@ export function useDeleteItem() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useMutation({
     mutationFn: (id: string) => deleteItem(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['items', userId] }),
+    onSuccess: (_r, id) => {
+      // Today's pick is kept for the whole day; drop it if it shows this item.
+      const { suggestion, setSuggestion, setSuggestionDate } = useAppStore.getState()
+      if (suggestion?.outfit.item_ids.includes(id)) {
+        setSuggestion(null)
+        setSuggestionDate(null)
+      }
+      qc.invalidateQueries({ queryKey: ['items', userId] })
+      // Outfits embed their items, so they'd show the deleted piece until refetched.
+      qc.invalidateQueries({ queryKey: ['outfits', userId] })
+    },
   })
 }
