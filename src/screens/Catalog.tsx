@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { useItems } from '@/hooks/useItems'
 import ItemCard from '@/components/ui/ItemCard'
 import Skeleton from '@/components/ui/Skeleton'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { SearchIcon } from '@/components/ui/icons'
+import { cn } from '@/lib/utils'
 import type { Category } from '@/types'
 
 const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
@@ -29,95 +32,80 @@ export default function Catalog() {
     return matchCat && matchSearch
   })
 
+  const needWash = items.filter((i) => i.wash_state === 'needs_wash').length
+  const count = `${items.length} ${items.length === 1 ? 'item' : 'items'}${needWash ? `, ${needWash} to wash` : ''}`
+
   return (
-    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-4">
-        <div>
-          <h1 className="font-display font-light text-[26px] text-text1 tracking-[-0.01em]">Wardrobe</h1>
-          <p className="font-body text-[13px] text-text2 mt-0.5">{items.length} {items.length === 1 ? 'item' : 'items'}</p>
-        </div>
-        <button
-          onClick={() => navigate('/health')}
-          className="tap-target relative flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-          </svg>
-          Health
-        </button>
-      </div>
+    <motion.main className="pb-24 lg:pb-10" {...PAGE}>
+      <ScreenHeader
+        title="Wardrobe"
+        sub={items.length > 0 ? count : undefined}
+        action={<button onClick={() => navigate('/health')} className="link relative tap-target">Health</button>}
+      />
 
-      {/* Search */}
-      <div className="px-5 mb-3.5">
-        <div className="flex items-center gap-2.5 bg-surface2 border border-border rounded-xl px-4 py-3">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-text2 flex-shrink-0">
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search items..."
-            className="flex-1 bg-transparent font-body text-[14px] text-text1 placeholder:text-text2 outline-none"
-          />
-        </div>
-      </div>
+      {items.length > 0 && (
+        <>
+          <label className="flex items-center gap-2.5 mx-5 border-b-2 border-ink focus-within:border-red">
+            <SearchIcon />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or brand"
+              aria-label="Search by name or brand"
+              className="flex-1 h-12 bg-transparent text-[17px] placeholder:text-ink2 focus:outline-none"
+            />
+          </label>
 
-      {/* Category filter */}
-      <div className="flex gap-2 px-5 mb-4.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {CATS.map((c) => (
-          <button
-            key={c.value}
-            onClick={() => setCat(c.value)}
-            className={`font-body font-medium text-[12px] px-4 py-1.5 rounded-full border flex-shrink-0 transition-colors ${
-              cat === c.value ? 'border-accent text-accent bg-accent-bg' : 'border-border bg-surface text-text2'
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+          <div role="group" aria-label="Category" className="flex mt-4 px-5 overflow-x-auto no-scrollbar">
+            {CATS.map((c) => (
+              <button
+                key={c.value}
+                onClick={() => setCat(c.value)}
+                aria-pressed={cat === c.value}
+                className={cn(
+                  'flex-none h-11 px-3 border border-ink -ml-px first:ml-0 caps text-[15px]',
+                  cat === c.value ? 'bg-ink text-paper font-semibold' : 'active:bg-tint'
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
-      {/* Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 px-5">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="bg-surface border border-border rounded-2xl overflow-hidden">
-              <Skeleton className="w-full aspect-[3/4] rounded-none" />
-              <div className="p-3 space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-              </div>
+        <div className="grid grid-cols-2 gap-x-2 gap-y-6 px-5 mt-5">
+          {[...Array(4)].map((_, i) => (
+            <div key={i}>
+              <Skeleton className="w-full aspect-[3/4]" />
+              <Skeleton className="h-5 w-3/4 mt-2" />
+              <Skeleton className="h-4 w-1/2 mt-1.5" />
             </div>
           ))}
         </div>
+      ) : items.length === 0 ? (
+        <div className="px-5">
+          <p className="text-[18px] text-ink2 max-w-[34ch]">
+            Nothing here yet. Add what you own from a product link, a photo, or by hand.
+          </p>
+          <button onClick={() => navigate('/add')} className="btn btn-solid mt-6">Add an item</button>
+        </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 px-5 text-center">
-          <div className="text-4xl mb-4">👕</div>
-          <p className="font-display font-light text-text1 text-xl mb-2">
-            {items.length === 0 ? 'Add your first item' : 'No items found'}
+        <div className="px-5 mt-8">
+          <p className="display text-[30px]">Nothing matches</p>
+          <p className="text-ink2 mt-3">
+            {search ? `No ${cat === 'all' ? 'items' : cat} match “${search}”.` : `You have no ${cat} yet.`}
           </p>
-          <p className="font-body text-text2 text-[13px]">
-            {items.length === 0 ? 'Tap + to start building your wardrobe.' : 'Try a different search or category.'}
-          </p>
+          <button onClick={() => { setSearch(''); setCat('all') }} className="btn mt-5">Show everything</button>
         </div>
       ) : (
-        <motion.div
-          className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 px-5"
-          variants={{ animate: { transition: { staggerChildren: 0.06 } } }}
-          initial="initial"
-          animate="animate"
-        >
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-2 gap-y-6 px-5 mt-5">
           {filtered.map((item) => (
-            <motion.div
-              key={item.id}
-              variants={{ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 } }}
-            >
-              <ItemCard item={item} onClick={() => navigate(`/item/${item.id}`)} />
-            </motion.div>
+            <ItemCard key={item.id} item={item} onClick={() => navigate(`/item/${item.id}`)} />
           ))}
-        </motion.div>
+        </div>
       )}
     </motion.main>
   )

@@ -20,8 +20,8 @@ interface AdvisorState {
 /** The Advisor's way past a page it can't read is its photo mode. */
 function linkFailureMessage(reason: LinkFailure): string {
   switch (reason) {
-    case 'blocked': return 'This shop blocks automatic reading — upload a screenshot of the product instead'
-    case 'unreadable': return "Couldn't read that page — try uploading a photo of it instead"
+    case 'blocked': return 'This shop blocks automatic reading. Upload a screenshot of the product instead.'
+    case 'unreadable': return "Couldn't read that page. Upload a photo of the product instead."
     case 'ai': return groqFailureMessage()
   }
 }
@@ -62,7 +62,7 @@ export function useAdvisor() {
       setState({ candidate, analysis, isLoading: false, error: null })
       return null
     } catch {
-      return fail('unexpected', 'Something went wrong — try again')
+      return fail('unexpected', 'Something went wrong on our side. Try again.')
     }
   }
 

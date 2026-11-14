@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0D0D0D"/>
-  <text x="256" y="340" font-family="Georgia, serif" font-size="280" font-weight="300" fill="#C9A96E" text-anchor="middle">W</text>
+  <!-- The stitch band with the wordmark's W. icon-192.png and icon-512.png are rendered from this with Bodoni Moda 700 loaded. -->
+  <rect width="512" height="512" fill="#B3122A"/>
+  <path d="M0 58h512M0 454h512" stroke="#FBFBF9" stroke-opacity=".85" stroke-width="12" stroke-dasharray="34 22"/>
+  <text x="256" y="356" font-family="'Bodoni Moda', Didot, 'Bodoni MT', serif" font-size="300" font-weight="700" style="font-variation-settings:'opsz' 6" fill="#FBFBF9" text-anchor="middle">W</text>
 </svg>

@@ -18,10 +18,10 @@ import Splash from '@/screens/Splash'
 
 function AuthenticatedApp() {
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-paper">
       <BottomNav />
       <div className="lg:ml-[240px]">
-        <div className="lg:max-w-[1280px] lg:mx-auto min-h-screen">
+        <div className="lg:max-w-[880px] min-h-screen">
           <AnimatePresence mode="wait">
             <Routes>
               <Route path="/" element={<Navigate to="/home" replace />} />
@@ -53,16 +53,12 @@ export default function App() {
       {user ? <AuthenticatedApp /> : <Splash status={authStatus} />}
       <Toaster
         position="bottom-center"
+        containerClassName="!bottom-20 lg:!bottom-6"
         toastOptions={{
-          style: {
-            background: '#161616',
-            color: '#F0EBE0',
-            border: '0.5px solid #2A2A2A',
-            fontFamily: 'DM Sans, sans-serif',
-            fontSize: '14px',
-          },
-          success: { iconTheme: { primary: '#C9A96E', secondary: '#0D0D0D' } },
-          error: { iconTheme: { primary: '#E05C5C', secondary: '#0D0D0D' } },
+          // Sits above the phone nav. The icon theme only accepts colour values, not classes.
+          className: '!bg-ink !text-paper !rounded-none !shadow-none !font-body !text-[16px] !px-4 !py-3',
+          success: { iconTheme: { primary: '#FBFBF9', secondary: '#111111' } },
+          error: { iconTheme: { primary: '#B3122A', secondary: '#FBFBF9' } },
         }}
       />
     </>

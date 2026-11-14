@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300&family=DM+Sans:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,7 +6,7 @@
 
 @layer base {
   html {
-    @apply bg-bg text-text1 font-body;
+    @apply bg-paper text-ink font-body text-[17px] leading-[1.4];
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
@@ -23,30 +23,84 @@
     display: none;
   }
 
-  /* Keyboard focus: a gold hairline, matching the inputs' gold focus border. */
   :focus-visible {
-    outline: 1px solid theme('colors.accent');
+    outline: 2px solid currentColor;
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: theme('colors.accent-border');
-    color: theme('colors.text1');
+    background-color: theme('colors.ink');
+    color: theme('colors.paper');
   }
 
   input,
   textarea {
-    caret-color: theme('colors.accent');
+    caret-color: theme('colors.red');
+  }
+}
+
+@layer components {
+  /* Label print: the small uppercase voice for field names, states and tabs. */
+  .caps {
+    @apply uppercase tracking-[0.04em];
+  }
+
+  /* The serif voice: screen titles, outfit and item names, section headings. */
+  .display {
+    @apply font-display font-normal tracking-[-0.03em] leading-[0.95];
+    text-wrap: balance;
+  }
+
+  /* Block button. Outline by default; add .btn-solid for the one main action, .btn-red to destroy. */
+  .btn {
+    @apply h-[52px] px-5 inline-flex items-center justify-center gap-2 border-2 border-ink
+      font-bold text-[17px] uppercase tracking-[0.05em] text-ink
+      transition-colors active:bg-tint disabled:opacity-40;
+  }
+
+  .btn-solid {
+    @apply bg-ink text-paper active:bg-ink2;
+  }
+
+  .btn-red {
+    @apply bg-red border-red text-paper active:bg-red;
+  }
+
+  /* Text action: underlined, never boxed. */
+  .link {
+    @apply font-semibold underline underline-offset-4 decoration-1;
+  }
+
+  /* One ruled row of a spec list: name left, value right. */
+  .row {
+    @apply flex items-baseline justify-between gap-4 py-2.5 border-b border-ink;
+  }
+
+  /* Text field: a ruled line, like a form to fill in. */
+  .field {
+    @apply w-full h-12 bg-transparent border-b-2 border-ink text-[17px] text-ink
+      placeholder:text-ink2 focus:outline-none focus:border-red;
+  }
+
+  .field-label {
+    @apply block caps text-[14px] text-ink2;
   }
 }
 
 @layer utilities {
-  /* Grows a small control's touch area (8px a side by default) without changing how it looks,
-     so a 28px chip reaches the 44px minimum. Set --tap-grow for smaller controls.
-     The element must be positioned (relative, absolute or fixed) for the overlay to anchor to it. */
+  /* Grows a small control's touch area (8px a side by default) without changing how it looks.
+     Set --tap-grow for smaller controls. The element must be positioned for the overlay to anchor to it. */
   .tap-target::after {
     content: '';
     position: absolute;
     inset: calc(var(--tap-grow, 8px) * -1);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

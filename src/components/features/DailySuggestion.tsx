@@ -1,128 +1,122 @@
 import { motion } from 'framer-motion'
-import type { DailySuggestion as DS, Occasion } from '@/types'
+import type { DailySuggestion as DS, Item, Occasion, Outfit } from '@/types'
+import ItemPhoto from '@/components/ui/ItemPhoto'
 import Skeleton from '@/components/ui/Skeleton'
+import Stitch from '@/components/ui/Stitch'
+import WashBadge from '@/components/ui/WashBadge'
 
-/** Why there is no suggestion: decided by the screen, which knows the outfits and filters. */
-export type SuggestionEmptyReason = 'no-outfits' | 'all-in-wash' | 'no-occasion' | 'unavailable'
+/** Why there is no suggestion: decided by the screen, which knows the wardrobe and filters. */
+export type SuggestionEmptyReason = 'no-items' | 'no-outfits' | 'all-in-wash' | 'no-occasion' | 'unavailable'
 
 interface Props {
   suggestion: DS | null
+  /** The outfit already logged today. While set, it is shown instead of a new pick. */
+  wearingToday: Outfit | null
   isLoading: boolean
+  isLogging: boolean
   emptyReason: SuggestionEmptyReason
   occasion: Occasion | 'all'
   onWear: () => void
   onSkip: () => void
-  /** The empty card's "Try again": the screen knows whether weather or the pick failed. */
-  onRetry: () => void
+  onPickAgain: () => void
+  /** The empty state's one way forward; the screen knows where each reason leads. */
+  onEmptyAction: () => void
+  onOpenItem: (item: Item) => void
 }
 
-function emptyCopy(reason: SuggestionEmptyReason, occasion: Occasion | 'all'): { title: string; body: string } {
-  const label = occasion.charAt(0).toUpperCase() + occasion.slice(1)
+function emptyCopy(reason: SuggestionEmptyReason, occasion: Occasion | 'all'): { title: string; body: string; action: string } {
   switch (reason) {
+    case 'no-items':
+      return { title: 'Start with your clothes', body: 'Add what you own from a product link, a photo, or by hand.', action: 'Add an item' }
     case 'no-outfits':
-      return { title: 'No suggestion available', body: 'Add outfits to get daily suggestions.' }
+      return { title: 'No outfits yet', body: 'Put two or more items together and Worn will pick one for you each morning.', action: 'Build an outfit' }
     case 'all-in-wash':
-      return { title: 'Nothing clean to suggest', body: "Every outfit has something that needs washing. Mark items clean once they're washed." }
+      return { title: 'Nothing clean to wear', body: 'Every outfit has something that needs washing. Mark items clean once they are washed.', action: 'See what needs washing' }
     case 'no-occasion':
-      return { title: `No ${label} outfits ready`, body: `None of your clean outfits are tagged ${occasion}. Try All, or build one.` }
+      return { title: `Nothing clean for ${occasion}`, body: `None of your clean outfits are tagged ${occasion}.`, action: 'Show all occasions' }
     case 'unavailable':
-      return { title: 'No suggestion available', body: "Couldn't pick an outfit just now." }
+      return { title: "Couldn't pick an outfit", body: 'The weather or the AI did not answer. Your outfits are still under Outfits.', action: 'Try again' }
   }
 }
 
-export default function DailySuggestion({ suggestion, isLoading, emptyReason, occasion, onWear, onSkip, onRetry }: Props) {
-  if (isLoading) {
+/** The outfit's lead photograph: its first item that has one, or the first item's colour. */
+function leadItem(outfit: Outfit): Item | undefined {
+  const items = outfit.items ?? []
+  return items.find((i) => i.image_url) ?? items[0]
+}
+
+export default function DailySuggestion({
+  suggestion, wearingToday, isLoading, isLogging, emptyReason, occasion,
+  onWear, onSkip, onPickAgain, onEmptyAction, onOpenItem,
+}: Props) {
+  const outfit = wearingToday ?? suggestion?.outfit
+
+  if (!outfit && isLoading) {
     return (
-      <div className="mx-5 mb-5 bg-surface border border-border rounded-[20px] p-[18px]">
-        <div className="flex gap-4 mb-3.5">
-          <div className="flex flex-col w-14 gap-[-12px] flex-shrink-0">
-            <Skeleton className="w-[52px] h-[52px] rounded-lg mb-[-12px]" />
-            <Skeleton className="w-[52px] h-[52px] rounded-lg mb-[-12px]" />
-            <Skeleton className="w-[52px] h-[52px] rounded-lg" />
-          </div>
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-7 w-3/4" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-          </div>
-        </div>
-        <div className="flex gap-2.5">
-          <Skeleton className="h-11 flex-1" />
-          <Skeleton className="h-11 flex-1" />
+      <div>
+        <Skeleton className="w-full h-[340px]" />
+        <div className="px-5 pt-12">
+          <Skeleton className="h-12 w-4/5 mb-3" />
+          <Skeleton className="h-5 w-full mb-2" />
+          <Skeleton className="h-5 w-2/3 mb-5" />
+          <Skeleton className="h-[52px] w-full" />
         </div>
       </div>
     )
   }
 
-  if (!suggestion) {
-    const { title, body } = emptyCopy(emptyReason, occasion)
+  if (!outfit) {
+    const { title, body, action } = emptyCopy(emptyReason, occasion)
     return (
-      <div className="mx-5 mb-5 bg-surface border border-border rounded-[20px] p-[18px] text-center">
-        <p className="font-display font-light text-text1 text-xl mb-2">{title}</p>
-        <p className="font-body text-text2 text-[13px]">{body}</p>
-        {emptyReason === 'unavailable' && (
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={onRetry}
-            className="mt-4 h-11 px-6 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px]"
-          >
-            Try again
-          </motion.button>
-        )}
+      <div className="px-5 pt-8 pb-2 border-t-2 border-ink">
+        <p className="display text-[46px]">{title}</p>
+        <p className="text-[18px] text-ink2 mt-4 max-w-[34ch]">{body}</p>
+        <button onClick={onEmptyAction} className="btn btn-solid mt-6">{action}</button>
       </div>
     )
   }
 
-  const { outfit, reasoning } = suggestion
-  const imgs = (outfit.items ?? []).slice(0, 3).map((i) => i.image_url).filter(Boolean)
+  const lead = leadItem(outfit)
+  const items = outfit.items ?? []
 
   return (
-    <motion.div
-      className="mx-5 mb-5 bg-surface border border-border rounded-[20px] p-[18px]"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-    >
-      <div className="flex gap-4 mb-3.5">
-        <div className="flex flex-col relative w-14 flex-shrink-0">
-          {imgs.length ? imgs.map((url, i) => (
-            <img
-              key={i}
-              src={url!}
-              alt=""
-              className={`w-[52px] h-[52px] rounded-lg border-[1.5px] border-bg object-cover ${i > 0 ? '-mt-3' : ''}`}
-            />
-          )) : (
-            <div className="w-[52px] h-[52px] bg-surface2 rounded-lg" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-display font-light text-text1 text-[22px] leading-tight mb-1">{outfit.name}</p>
-          <p className="font-body text-text2 text-[12px] mb-2">
-            {(outfit.items ?? []).map((i) => i.name).join(' · ')}
-          </p>
-          {reasoning && (
-            <p className="font-body italic text-[13px] text-text2 border-l-2 border-accent/25 pl-3 leading-[1.5]">
-              {reasoning}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex gap-2.5 mt-3.5">
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={onWear}
-          className="flex-1 h-11 bg-accent text-bg font-body font-medium text-[13px] rounded-[10px] flex items-center justify-center"
-        >
-          Wearing this
-        </motion.button>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={onSkip}
-          className="flex-1 h-11 bg-transparent border border-border text-text1 font-body font-medium text-[13px] rounded-[10px] flex items-center justify-center"
-        >
-          Show another
-        </motion.button>
+    <motion.div key={outfit.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+      <ItemPhoto src={lead?.image_url} colors={lead?.color} alt="" className="w-full h-[340px] lg:h-[480px]" />
+      <Stitch />
+
+      <div className="px-5 pt-5">
+        <h1 className="display text-[52px]">{outfit.name}</h1>
+
+        {wearingToday ? (
+          <>
+            <p className="text-[18px] mt-3">You're wearing this today.</p>
+            <button onClick={onPickAgain} className="btn w-full mt-5">Pick something else</button>
+          </>
+        ) : (
+          <>
+            {suggestion?.reasoning && <p className="text-[18px] mt-3 max-w-[36ch]">{suggestion.reasoning}</p>}
+            <div className="grid grid-cols-[1.4fr_1fr] gap-2 mt-5">
+              <button onClick={onWear} disabled={isLogging} className="btn btn-solid px-2">
+                {isLogging ? 'Logging…' : 'Wearing this'}
+              </button>
+              <button onClick={onSkip} disabled={isLoading} className="btn px-2">
+                {isLoading ? 'Picking…' : 'Another'}
+              </button>
+            </div>
+          </>
+        )}
+
+        <ul className="mt-6 border-t-2 border-ink">
+          {items.map((item) => (
+            <li key={item.id}>
+              <button onClick={() => onOpenItem(item)} className="w-full flex items-center gap-3 py-2 border-b border-ink text-left">
+                <ItemPhoto src={item.image_url} colors={item.color} className="w-[54px] h-[66px] flex-shrink-0" />
+                <span className="flex-1 min-w-0 font-semibold truncate">{item.name}</span>
+                <WashBadge state={item.wash_state} />
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </motion.div>
   )

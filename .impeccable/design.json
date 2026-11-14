@@ -1,321 +1,113 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T20:22:16.935Z",
+  "generatedAt": "2026-11-14T16:24:53.157Z",
   "title": "Design System: Worn",
   "extensions": {
     "colorMeta": {
-      "bg": {
+      "paper": {
         "role": "neutral",
-        "displayName": "Atelier Black",
-        "canonical": "oklch(15.9% 0.000 89.9)",
+        "displayName": "Label White",
+        "canonical": "oklch(98.8% 0.003 106.4)",
         "tonalRamp": [
-          "#0B0B0B",
-          "#242424",
-          "#404040",
-          "#5D5D5D",
-          "#808080",
-          "#A4A4A4",
-          "#CACACA",
-          "#EEEEEE"
+          "#464646",
+          "#838382",
+          "#BFBFBD",
+          "#FBFBF9",
+          "#F9F9F8",
+          "#F8F8F7",
+          "#F6F6F6",
+          "#F5F5F5"
         ]
       },
-      "surface": {
+      "ink": {
         "role": "neutral",
-        "displayName": "Charcoal Cloth",
-        "canonical": "oklch(20.0% 0.000 89.9)",
+        "displayName": "Print Black",
+        "canonical": "oklch(17.8% 0.000 89.9)",
         "tonalRamp": [
-          "#0B0B0B",
-          "#242424",
-          "#404040",
-          "#5D5D5D",
-          "#808080",
-          "#A4A4A4",
-          "#CACACA",
-          "#EEEEEE"
+          "#0C0C0C",
+          "#0E0E0E",
+          "#0F0F0F",
+          "#111111",
+          "#4A4A4A",
+          "#838383",
+          "#BCBCBC",
+          "#E3E3E3"
         ]
       },
-      "surface2": {
+      "ink2": {
         "role": "neutral",
-        "displayName": "Graphite Felt",
-        "canonical": "oklch(23.5% 0.000 89.9)",
+        "displayName": "Faded Print",
+        "canonical": "oklch(45.0% 0.000 89.9)",
         "tonalRamp": [
-          "#0B0B0B",
-          "#242424",
-          "#404040",
-          "#5D5D5D",
-          "#808080",
-          "#A4A4A4",
-          "#CACACA",
-          "#EEEEEE"
+          "#1D1D1D",
+          "#303030",
+          "#424242",
+          "#555555",
+          "#7D7D7D",
+          "#A5A5A5",
+          "#CDCDCD",
+          "#E8E8E8"
         ]
       },
-      "border": {
+      "tint": {
         "role": "neutral",
-        "displayName": "Seam Gray",
-        "canonical": "oklch(28.5% 0.000 89.9)",
+        "displayName": "Lining",
+        "canonical": "oklch(93.3% 0.004 106.5)",
         "tonalRamp": [
-          "#0B0B0B",
-          "#242424",
-          "#404040",
-          "#5D5D5D",
-          "#808080",
-          "#A4A4A4",
-          "#CACACA",
-          "#EEEEEE"
+          "#424241",
+          "#7A7A78",
+          "#B1B1AF",
+          "#E9E9E6",
+          "#ECECEA",
+          "#EFEFED",
+          "#F2F2F1",
+          "#F4F4F4"
         ]
       },
-      "text1": {
-        "role": "neutral",
-        "displayName": "Linen Cream",
-        "canonical": "oklch(94.1% 0.016 86.4)",
-        "tonalRamp": [
-          "#0C0B0A",
-          "#252420",
-          "#423F39",
-          "#615D54",
-          "#848076",
-          "#A8A49C",
-          "#CCCAC5",
-          "#EFEEED"
-        ]
-      },
-      "text2": {
-        "role": "neutral",
-        "displayName": "Warm Ash",
-        "canonical": "oklch(62.3% 0.010 67.7)",
-        "tonalRamp": [
-          "#0C0B0A",
-          "#252422",
-          "#423F3C",
-          "#615D58",
-          "#847F7A",
-          "#A8A4A0",
-          "#CCCAC7",
-          "#EFEEED"
-        ]
-      },
-      "accent": {
+      "red": {
         "role": "primary",
-        "displayName": "Champagne Gold",
-        "canonical": "oklch(75.0% 0.085 82.1)",
+        "displayName": "Stitch Red",
+        "canonical": "oklch(49.0% 0.189 22.2)",
         "tonalRamp": [
-          "#0E0B06",
-          "#2D220C",
-          "#513C10",
-          "#75581B",
-          "#9A7B41",
-          "#BAA173",
-          "#D7C9AE",
-          "#F3EEE5"
-        ]
-      },
-      "accent-bg": {
-        "role": "primary",
-        "displayName": "Champagne Wash",
-        "tonalRamp": [
-          "#0E0B06",
-          "#2D220C",
-          "#513C10",
-          "#75581B",
-          "#9A7B41",
-          "#BAA173",
-          "#D7C9AE",
-          "#F3EEE5"
-        ]
-      },
-      "accent-border": {
-        "role": "primary",
-        "displayName": "Champagne Edge",
-        "tonalRamp": [
-          "#0E0B06",
-          "#2D220C",
-          "#513C10",
-          "#75581B",
-          "#9A7B41",
-          "#BAA173",
-          "#D7C9AE",
-          "#F3EEE5"
-        ]
-      },
-      "success": {
-        "role": "status",
-        "displayName": "Clean Green",
-        "canonical": "oklch(68.3% 0.115 161.3)",
-        "tonalRamp": [
-          "#050D09",
-          "#052C1C",
-          "#004E30",
-          "#007148",
-          "#2E956A",
-          "#6DB792",
-          "#ADD6C0",
-          "#E5F2EB"
-        ]
-      },
-      "success-bg": {
-        "role": "status",
-        "displayName": "Clean Green Tint",
-        "tonalRamp": [
-          "#050D09",
-          "#052C1C",
-          "#004E30",
-          "#007148",
-          "#2E956A",
-          "#6DB792",
-          "#ADD6C0",
-          "#E5F2EB"
-        ]
-      },
-      "success-border": {
-        "role": "status",
-        "displayName": "Clean Green Edge",
-        "tonalRamp": [
-          "#050D09",
-          "#052C1C",
-          "#004E30",
-          "#007148",
-          "#2E956A",
-          "#6DB792",
-          "#ADD6C0",
-          "#E5F2EB"
-        ]
-      },
-      "warning": {
-        "role": "status",
-        "displayName": "Worn Amber",
-        "canonical": "oklch(75.8% 0.146 73.1)",
-        "tonalRamp": [
-          "#110A03",
-          "#371D00",
-          "#623200",
-          "#8D4B00",
-          "#B46F00",
-          "#D19849",
-          "#E6C49B",
-          "#F8EDDF"
-        ]
-      },
-      "warning-bg": {
-        "role": "status",
-        "displayName": "Worn Amber Tint",
-        "tonalRamp": [
-          "#110A03",
-          "#371D00",
-          "#623200",
-          "#8D4B00",
-          "#B46F00",
-          "#D19849",
-          "#E6C49B",
-          "#F8EDDF"
-        ]
-      },
-      "warning-border": {
-        "role": "status",
-        "displayName": "Worn Amber Edge",
-        "tonalRamp": [
-          "#110A03",
-          "#371D00",
-          "#623200",
-          "#8D4B00",
-          "#B46F00",
-          "#D19849",
-          "#E6C49B",
-          "#F8EDDF"
-        ]
-      },
-      "danger": {
-        "role": "status",
-        "displayName": "Wash Red",
-        "canonical": "oklch(64.4% 0.166 22.9)",
-        "tonalRamp": [
-          "#140707",
-          "#421112",
-          "#75171D",
-          "#A7252E",
-          "#D14E4F",
-          "#EC817D",
-          "#F8B8B4",
-          "#FFE8E7"
-        ]
-      },
-      "danger-bg": {
-        "role": "status",
-        "displayName": "Wash Red Tint",
-        "tonalRamp": [
-          "#140707",
-          "#421112",
-          "#75171D",
-          "#A7252E",
-          "#D14E4F",
-          "#EC817D",
-          "#F8B8B4",
-          "#FFE8E7"
-        ]
-      },
-      "danger-border": {
-        "role": "status",
-        "displayName": "Wash Red Edge",
-        "tonalRamp": [
-          "#140707",
-          "#421112",
-          "#75171D",
-          "#A7252E",
-          "#D14E4F",
-          "#EC817D",
-          "#F8B8B4",
-          "#FFE8E7"
+          "#340C12",
+          "#5F0E1A",
+          "#891022",
+          "#B3122A",
+          "#C34B5D",
+          "#D4838F",
+          "#E4BCC2",
+          "#F0E3E5"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The Worn wordmark on the splash screen only."
+        "purpose": "Today's outfit on Home."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Main tab titles (26px); detail screens 24px, task screens 20px."
+        "purpose": "A screen's title; an item's or outfit's name on its own page."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card headings, outfit names, empty-state lines (18-22px)."
+        "purpose": "Section headings inside a screen, sheet titles, empty-state lines."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Descriptions, helper text and metadata; 14px for inputs, 12px for fine print."
+        "purpose": "Sentences, values and list rows; names inside rows are 600."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Uppercase section labels in Warm Ash."
+        "purpose": "Uppercase field names, tab labels and wash states (14-15px); nav labels are 12px."
       }
     },
-    "shadows": [
-      {
-        "name": "gold-glow",
-        "value": "0 4px 20px #C9A96E40",
-        "purpose": "Only under the floating round add buttons: the nav Add and the Outfits screen's New outfit."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "page-fade",
         "value": "opacity 150ms",
         "purpose": "Screen cross-fade (Framer Motion duration 0.15)."
-      },
-      {
-        "name": "card-rise",
-        "value": "opacity + translateY(8px -> 0)",
-        "purpose": "Cards arriving with data."
-      },
-      {
-        "name": "grid-stagger",
-        "value": "60ms",
-        "purpose": "Wardrobe grid entrance (staggerChildren 0.06)."
-      },
-      {
-        "name": "press",
-        "value": "scale(0.97)",
-        "purpose": "Button press feedback (whileTap)."
       },
       {
         "name": "sheet-spring",
@@ -324,8 +116,8 @@
       },
       {
         "name": "score-fill",
-        "value": "width 700ms ease-out",
-        "purpose": "Advisor score bars growing from zero."
+        "value": "width 600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Advisor score bars filling once when a verdict arrives."
       }
     ],
     "breakpoints": [
@@ -345,143 +137,132 @@
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Solid Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The screen's main action: full-width Champagne Gold, 52px.",
-      "html": "<button class=\"ds-btn-primary\">Save to wardrobe</button>",
-      "css": ".ds-btn-primary { width: 100%; height: 52px; background: #C9A96E; color: #0D0D0D; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; transition: transform 0.15s, opacity 0.15s; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 1px solid #F0EBE0; outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
+      "refersTo": "button-solid",
+      "description": "The one action a view exists for: Print Black fill, bold capitals, square.",
+      "html": "<button class=\"ds-btn-solid\">Wearing this</button>",
+      "css": ".ds-btn-solid { height: 52px; padding: 0 20px; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: 0.05em; border: 2px solid #111111; border-radius: 0; cursor: pointer; background: #111111; color: #FBFBF9; } .ds-btn-solid:active { background: #555555; border-color: #555555; }"
     },
     {
-      "name": "Ghost Button",
+      "name": "Outline Button",
       "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "The secondary choice beside a primary: transparent with a Seam Gray border.",
-      "html": "<button class=\"ds-btn-ghost\">Not now</button>",
-      "css": ".ds-btn-ghost { width: 100%; height: 52px; background: transparent; color: #F0EBE0; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 15px; border: 1px solid #2A2A2A; border-radius: 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; } .ds-btn-ghost:hover { border-color: #8B8681; } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: none; border-color: #C9A96E; }"
+      "refersTo": "button",
+      "description": "The default button, and the secondary choice beside a solid one. Fills with Lining when pressed.",
+      "html": "<button class=\"ds-btn\">Another</button>",
+      "css": ".ds-btn { height: 52px; padding: 0 20px; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: 0.05em; border: 2px solid #111111; border-radius: 0; cursor: pointer; background: transparent; color: #111111; } .ds-btn:active { background: #E9E9E6; }"
     },
     {
       "name": "Destructive Button",
       "kind": "button",
       "refersTo": "button-destructive",
-      "description": "A delete's final, confirming button: compact, in the Wash Red tint, never a solid red fill. It pairs with a ghost Cancel inside the action sheet.",
-      "html": "<button class=\"ds-btn-destructive\">Delete outfit</button>",
-      "css": ".ds-btn-destructive { height: 44px; padding: 0 20px; background: #E05C5C1A; color: #E05C5C; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px; border: 1px solid #E05C5C33; border-radius: 10px; cursor: pointer; transition: transform 0.15s; } .ds-btn-destructive:active { transform: scale(0.97); } .ds-btn-destructive:disabled { opacity: 0.5; } .ds-btn-destructive:focus-visible { outline: 1px solid #C9A96E; outline-offset: 2px; }"
+      "description": "A delete's final, confirming button inside the action sheet, paired with an outline Cancel.",
+      "html": "<button class=\"ds-btn-red\">Delete</button>",
+      "css": ".ds-btn-red { height: 52px; padding: 0 20px; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: 0.05em; border: 2px solid #111111; border-radius: 0; cursor: pointer; background: #B3122A; border-color: #B3122A; color: #FBFBF9; }"
     },
     {
-      "name": "Text Input",
+      "name": "Field",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Graphite Felt field; the border turns gold on focus, no glow.",
-      "html": "<input class=\"ds-input\" placeholder=\"Paste product link...\" />",
-      "css": ".ds-input { width: 100%; background: #1E1E1E; color: #F0EBE0; font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 14px 16px; border: 1px solid #2A2A2A; border-radius: 12px; outline: none; transition: border-color 0.15s; } .ds-input::placeholder { color: #8B8681; } .ds-input:focus, .ds-input:focus-visible { border-color: #C9A96E; }"
+      "refersTo": "field",
+      "description": "A ruled line with its name above in label capitals. The rule turns Stitch Red on focus.",
+      "html": "<label class=\"ds-field\"><span>Product link</span><input placeholder=\"Paste a link from a shop\" /></label>",
+      "css": ".ds-field { display: block; max-width: 350px; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; } .ds-field span { display: block; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: #555555; } .ds-field input { width: 100%; height: 48px; background: transparent; border: 0; border-bottom: 2px solid #111111; border-radius: 0; font: inherit; font-size: 17px; color: #111111; outline: none; } .ds-field input::placeholder { color: #555555; } .ds-field input:focus { border-bottom-color: #B3122A; }"
     },
     {
-      "name": "Tag Pill",
+      "name": "Tabs",
       "kind": "chip",
-      "refersTo": "chip",
-      "description": "Multi-select tag; selected state is the gold tint, never a gold fill.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">Casual</button><button class=\"ds-chip ds-chip--active\" aria-pressed=\"true\">Work</button><button class=\"ds-chip\">Formal</button></div>",
-      "css": ".ds-chips { display: flex; gap: 8px; } .ds-chip { font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 12px; padding: 4px 12px; border-radius: 9999px; border: 1px solid #2A2A2A; background: #1E1E1E; color: #8B8681; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; } .ds-chip:hover { color: #F0EBE0; } .ds-chip:focus-visible { outline: none; border-color: #C9A96E; } .ds-chip--active { background: #C9A96E1A; border-color: #C9A96E; color: #C9A96E; }"
+      "refersTo": "tab",
+      "description": "Filters as joined boxes sharing 1px borders; the active one is Print Black.",
+      "html": "<div class=\"ds-tabs\" role=\"group\"><button aria-pressed=\"false\">All</button><button class=\"ds-tab--on\" aria-pressed=\"true\">Work</button><button aria-pressed=\"false\">Casual</button><button aria-pressed=\"false\">Formal</button></div>",
+      "css": ".ds-tabs { display: flex; max-width: 350px; border: 1px solid #111111; } .ds-tabs button { flex: 1; height: 44px; background: transparent; border: 0; border-left: 1px solid #111111; border-radius: 0; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: #111111; cursor: pointer; } .ds-tabs button:first-child { border-left: 0; } .ds-tabs .ds-tab--on { background: #111111; color: #FBFBF9; font-weight: 600; }"
     },
     {
-      "name": "Wash Badge",
+      "name": "Wash State",
       "kind": "custom",
-      "refersTo": "badge-clean",
-      "description": "Laundry state wherever an item appears: tint fill, 20% edge, full-strength text.",
-      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-badge--clean\">✓ Clean</span><span class=\"ds-badge ds-badge--worn\">↺ Worn</span><span class=\"ds-badge ds-badge--wash\">⚠ Needs wash</span></div>",
-      "css": ".ds-badges { display: flex; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; gap: 4px; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 11px; padding: 2px 10px; border-radius: 9999px; border: 1px solid; } .ds-badge--clean { background: #4CAF821A; color: #4CAF82; border-color: #4CAF8233; } .ds-badge--worn { background: #E8A0301A; color: #E8A030; border-color: #E8A03033; } .ds-badge--wash { background: #E05C5C1A; color: #E05C5C; border-color: #E05C5C33; }"
+      "refersTo": "tab",
+      "description": "The laundry tub symbol and a word. Only Needs wash is Stitch Red.",
+      "html": "<div class=\"ds-wash\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"20\" height=\"20\"><path d=\"M3 8l2 11h14l2-11\"/><path d=\"M3 8c2-2 4 2 6 0s4 2 6 0 4 2 6 0\"/></svg>Clean</span><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"20\" height=\"20\"><path d=\"M3 8l2 11h14l2-11\"/><path d=\"M3 8c2-2 4 2 6 0s4 2 6 0 4 2 6 0\"/><path d=\"M12 12v4\"/></svg>Worn</span><span class=\"ds-wash--red\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"20\" height=\"20\"><path d=\"M3 8l2 11h14l2-11\"/><path d=\"M3 8c2-2 4 2 6 0s4 2 6 0 4 2 6 0\"/><path d=\"M9 12h6M8.5 15.5h7\"/></svg>Needs wash</span></div>",
+      "css": ".ds-wash { display: flex; gap: 20px; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: #555555; } .ds-wash span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .ds-wash .ds-wash--red { color: #B3122A; font-weight: 600; }"
     },
     {
-      "name": "Suggestion Card",
+      "name": "Spec Rows",
+      "kind": "custom",
+      "refersTo": "field",
+      "description": "Every list of facts: a 2px rule, then name left and value right on 1px rules.",
+      "html": "<dl class=\"ds-spec\"><div><dt>Last worn</dt><dd>12 days ago</dd></div><div><dt>Material</dt><dd>Cotton</dd></div><div><dt>Care</dt><dd>Machine wash</dd></div></dl>",
+      "css": ".ds-spec { max-width: 350px; margin: 0; border-top: 2px solid #111111; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 17px; color: #111111; } .ds-spec div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #111111; } .ds-spec dt { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: #555555; } .ds-spec dd { margin: 0; font-weight: 600; }"
+    },
+    {
+      "name": "Lead With Stitch Band",
       "kind": "card",
-      "refersTo": "card",
-      "description": "Home's content card: Charcoal Cloth, 20px corners, serif title, the AI reasoning block and a compact action pair.",
-      "html": "<article class=\"ds-card\"><p class=\"ds-card__label\">Today's pick</p><h3 class=\"ds-card__title\">Linen shirt &amp; chinos</h3><p class=\"ds-card__ai\">Light layers for a 33°C day, and you haven't worn the chinos in two weeks.</p><div class=\"ds-card__actions\"><button class=\"ds-card__btn ds-card__btn--primary\">Wearing this</button><button class=\"ds-card__btn\">Show another</button></div></article>",
-      "css": ".ds-card { background: #161616; border: 1px solid #2A2A2A; border-radius: 20px; padding: 18px; max-width: 350px; } .ds-card__label { font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B8681; margin: 0 0 10px; } .ds-card__title { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 22px; line-height: 1.25; color: #F0EBE0; margin: 0 0 8px; } .ds-card__ai { font-family: 'DM Sans', sans-serif; font-style: italic; font-size: 13px; line-height: 1.5; color: #8B8681; border-left: 2px solid rgba(201,169,110,0.25); padding-left: 12px; margin: 0 0 14px; } .ds-card__actions { display: flex; gap: 10px; } .ds-card__btn { flex: 1; height: 44px; background: transparent; border: 1px solid #2A2A2A; border-radius: 10px; color: #F0EBE0; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; } .ds-card__btn--primary { background: #C9A96E; border-color: #C9A96E; color: #0D0D0D; } .ds-card__btn:active { transform: scale(0.97); } .ds-card__btn:focus-visible { outline: none; border-color: #C9A96E; }"
-    },
-    {
-      "name": "Segmented Control",
-      "kind": "custom",
-      "refersTo": "segmented",
-      "description": "Sets an item's wash state; the active segment is the gold tint.",
-      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg__opt ds-seg__opt--active\" role=\"radio\" aria-checked=\"true\">Clean</button><button class=\"ds-seg__opt\" role=\"radio\" aria-checked=\"false\">Worn</button><button class=\"ds-seg__opt\" role=\"radio\" aria-checked=\"false\">Needs wash</button></div>",
-      "css": ".ds-seg { display: flex; gap: 6px; background: #1E1E1E; border-radius: 12px; padding: 4px; max-width: 350px; } .ds-seg__opt { flex: 1; height: 40px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #8B8681; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 13px; cursor: pointer; transition: color 0.15s, background 0.15s; } .ds-seg__opt:hover { color: #F0EBE0; } .ds-seg__opt:focus-visible { outline: none; border-color: #C9A96E; } .ds-seg__opt--active { background: #C9A96E1A; color: #C9A96E; border-color: rgba(201,169,110,0.3); }"
+      "refersTo": "stitch-band",
+      "description": "How a detail screen opens: the photograph or colour swatch, the stitched band, then the serif name.",
+      "html": "<article class=\"ds-lead\"><div class=\"ds-lead__photo\"></div><div class=\"ds-lead__stitch\"></div><h3>Chambray &amp; chinos</h3><p>You're wearing this today.</p></article>",
+      "css": ".ds-lead { max-width: 350px; background: #FBFBF9; color: #111111; } .ds-lead__photo { height: 160px; background: #3B5F8A; } .ds-lead__stitch { height: 30px; background: #B3122A; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0; box-sizing: border-box; } .ds-lead__stitch::before, .ds-lead__stitch::after { content: \"\"; border-top: 2px dashed rgba(251, 251, 249, 0.85); } .ds-lead h3 { margin: 20px 0 0; font-family: 'Bodoni Moda', Didot, serif; font-weight: 400; font-size: 46px; line-height: 0.95; letter-spacing: -0.03em; } .ds-lead p { margin: 12px 0 0; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 18px; }"
     },
     {
       "name": "Bottom Nav",
       "kind": "nav",
       "refersTo": "bottom-nav",
-      "description": "Four tabs plus the glowing gold Add action in the centre; active tab is gold.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav__tab ds-nav__tab--active\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/></svg><span>Home</span></a><a class=\"ds-nav__tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg><span>Wardrobe</span></a><span class=\"ds-nav__add\"><button aria-label=\"Add item\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M10 4v12M4 10h12\"/></svg></button></span><a class=\"ds-nav__tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z\"/></svg><span>Outfits</span></a><a class=\"ds-nav__tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"M21 21l-4.35-4.35\"/></svg><span>Advisor</span></a></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; height: 72px; padding-bottom: 8px; background: #0D0D0D; border-top: 1px solid #2A2A2A; max-width: 390px; } .ds-nav__tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #8B8681; text-decoration: none; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 10px; letter-spacing: 0.025em; transition: color 0.15s; } .ds-nav__tab svg { width: 22px; height: 22px; } .ds-nav__tab:hover { color: #F0EBE0; } .ds-nav__tab:focus-visible { outline: none; color: #F0EBE0; } .ds-nav__tab--active { color: #C9A96E; } .ds-nav__add { flex: 1; display: flex; justify-content: center; } .ds-nav__add button { width: 44px; height: 44px; border-radius: 9999px; border: none; background: #C9A96E; color: #0D0D0D; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px #C9A96E40; cursor: pointer; transition: transform 0.15s; } .ds-nav__add svg { width: 20px; height: 20px; } .ds-nav__add button:active { transform: scale(0.97); } .ds-nav__add button:focus-visible { outline: 1px solid #F0EBE0; outline-offset: 3px; }"
+      "description": "Four word-only tabs around the red Add square; a 2px rule on top.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav--on\" href=\"#\">Home</a><a href=\"#\">Wardrobe</a><button aria-label=\"Add item\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" width=\"24\" height=\"24\"><path d=\"M12 5v14M5 12h14\"/></svg></button><a href=\"#\">Outfits</a><a href=\"#\">Advisor</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-around; height: 68px; max-width: 390px; background: #FBFBF9; border-top: 2px solid #111111; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; } .ds-nav a { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #555555; text-decoration: none; } .ds-nav .ds-nav--on { color: #111111; font-weight: 700; } .ds-nav button { width: 46px; height: 46px; background: #B3122A; color: #FBFBF9; border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }"
     }
   ],
   "narrative": {
-    "northStar": "The Quiet Atelier",
-    "overview": "Worn is a tailor's workroom after hours. The room is dark and still; the cloth is laid out in layers of charcoal; the only light is warm, and a single thread of gold runs through the work. Every screen should feel like that room: precise, unhurried, and lit just enough to do the job. The owner opens it half-dressed in the morning and in a shop's checkout queue, so the calm is functional, not decorative: one clear action per moment, everything else stepping back.\n\nThe system is dark-only and flat. Depth comes from three close tones of near-black cloth separated by hairline seams, never from shadows. Type carries the editorial voice: a light, high-contrast serif names things (items, outfits, screens) and a small, sturdy sans does the work (labels, metadata, buttons). Champagne Gold is reserved for the places the owner acts or the place they are; the three status colours speak only about laundry and verdicts.\n\nComponents are tailored and quiet. Edges are gently rounded, borders are a single pixel of Seam Gray, active states are a gold tint rather than a gold fill, and press feedback is a small, firm shrink. Nothing glows except the floating round add buttons.",
+    "northStar": "The Label Lookbook",
+    "overview": "Worn looks like two things from the world of clothes, joined. The first is the care label sewn into a garment: black print on white, ruled rows, small capitals, laundry symbols, a line of stitching. The second is a lookbook page: one large photograph and one large serif name. The label does the work; the lookbook shows the clothes.\n\nThe owner opens Worn half-dressed in the morning and in a shop's checkout queue, in daylight, one-handed. So the page is white, the print is black, and the photographs are the only colour. Nothing is boxed in a card. Groups are separated by ruled lines and space, the way a label separates fibre content from washing instructions.",
     "keyCharacteristics": [
-      "Dark-only: near-black page, two lifted surface tones, 1px seams.",
-      "Linen Cream text on dark, never pure white.",
-      "Light Cormorant Garamond for names and headings; DM Sans for everything functional.",
-      "One accent, Champagne Gold, used where you act or where you are.",
-      "Status colours (green, amber, red) carry wash state and verdicts only.",
-      "Mobile-first at 390px with a 20px gutter; flat, bordered cards stacked on a calm rhythm."
+      "Light only: label-white page, black print, no surfaces stacked on surfaces.",
+      "Photographs and colour swatches carry all the colour. The interface adds one red.",
+      "A large didone serif names things; a condensed sans does everything else.",
+      "Square corners everywhere. Rules and space group content; boxes are for controls.",
+      "Laundry symbols are the icon set for wash state.",
+      "Mobile-first at 390px with a 20px gutter."
     ],
     "rules": [
       {
-        "name": "The One Thread Rule",
-        "body": "Champagne Gold is the only accent. Solid gold is for the action you're meant to take; tinted gold (Wash + Edge + gold text) is for what's selected. Never use gold as decoration, a background wash or a heading colour.",
+        "name": "The One Red Rule",
+        "body": "Stitch Red means *act here to add*, *this needs washing*, or *this destroys something*. It is never a heading colour, a background wash or decoration. There is no green or amber: *Clean* and *Worn* are said in black with their symbol.",
         "section": "colors"
       },
       {
-        "name": "The Linen, Not White Rule",
-        "body": "Text is Linen Cream (text1) or Warm Ash (text2). Pure white (#FFFFFF) and Tailwind's stock palette (`red-500` and friends) don't belong in the UI.",
+        "name": "The Photographs Are The Colour Rule",
+        "body": "If a screen feels plain, the answer is a bigger photograph, not a tinted panel.",
         "section": "colors"
       },
       {
-        "name": "The Status Trio Rule",
-        "body": "Green, amber and red only ever mean something: wash state, score quality, or destruction. Each appears as a tint fill, a 20% edge and full-strength text, never as a solid block. Larger surfaces keep the same meanings: on Wardrobe health the wash queue is tinted red and items worn too often are tinted amber. The one illustrative exception is the small amber sun on Home's weather chip.",
-        "section": "colors"
-      },
-      {
-        "name": "The Light Serif Rule",
-        "body": "Cormorant is always weight 300. A heavier serif reads as a different, louder brand.",
+        "name": "The Serif Names Rule",
+        "body": "Bodoni Moda is for names and headings only, never below 26px, never for buttons, labels or sentences.",
         "section": "typography"
       },
       {
-        "name": "The Serif Names, Sans Works Rule",
-        "body": "The serif is for nouns the owner cares about: the names of items, outfits and screens, and big numbers. Anything you tap, read as metadata or parse quickly is DM Sans.",
+        "name": "The No Kicker Rule",
+        "body": "A heading is never preceded by a small label that introduces it. The heading speaks for itself.",
         "section": "typography"
       },
       {
-        "name": "The AI Voice Rule",
-        "body": "AI reasoning is DM Sans italic, 13px, Warm Ash, set off by a 2px Champagne Gold rule on its left at 25% opacity. That treatment belongs to AI output and nothing else.",
+        "name": "The Plain AI Rule",
+        "body": "Text written by the AI is set as ordinary body text directly under the thing it explains. No italics, no side rule, no sparkle.",
         "section": "typography"
-      },
-      {
-        "name": "The Flat Cloth Rule",
-        "body": "No drop shadows on cards, sheets, buttons or menus. If something needs to stand forward, move it one tone lighter and give it a seam.",
-        "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** build every new surface from the three cloth tones (bg → surface → surface2) and 1px Seam Gray borders.",
-      "**Do** keep one solid gold action per view (besides the nav's Add) and show selection with the gold tint (Champagne Wash + Edge + gold text).",
-      "**Do** set names and headings in Cormorant Garamond at weight 300, and everything you tap or scan in DM Sans.",
-      "**Do** label groups with the 11px, 500-weight, 0.08em-tracked uppercase label in Warm Ash.",
-      "**Do** design at 390px first: a 20px gutter, 72px clearance for the bottom nav, single-line horizontal rails for filters.",
-      "**Do** mark AI-written text with the italic Warm Ash reasoning block and its gold left rule.",
-      "**Do** use 52px full-width buttons for a screen's main action and 44px compact pairs inside cards."
+      "**Do** open detail screens with the photograph, the stitched band, then the serif name.",
+      "**Do** group with a 2px rule, 1px row rules and space.",
+      "**Do** say wash state with the tub symbol and a word.",
+      "**Do** keep one solid black button per view.",
+      "**Do** write copy the way the product talks: plain, short, second person, saying why."
     ],
     "donts": [
-      "**Don't** add drop shadows to cards, sheets or buttons; the gold glow belongs only to the floating round add buttons.",
-      "**Don't** use pure white text or Tailwind's default colours (`text-white`, `red-500`) in the interface; use Linen Cream, Warm Ash and the status tokens.",
-      "**Don't** use green, amber or red for decoration or as solid fills; they only mean wash state, score quality or destruction.",
-      "**Don't** set Cormorant at weight 400 or heavier, and don't use it for buttons, labels or metadata.",
-      "**Don't** introduce a light theme, gradients or new accent colours.",
-      "**Don't** add a fifth tab to the bottom nav; reach new screens from a screen's header, the way Wishlist and Wardrobe health are.",
-      "**Don't** start from desktop. The 1024px rail layout is an adaptation, and the phone layout must never be compromised for it."
+      "**Don't** put a border, background or radius around a block of content to make a card.",
+      "**Don't** round a corner, add a shadow, a glow, a gradient or a blur.",
+      "**Don't** use red for anything outside The One Red Rule, or add another accent colour.",
+      "**Don't** put a coloured rule down one side of a block.",
+      "**Don't** put a small label above a heading.",
+      "**Don't** use emoji, sparkles or typed glyphs as icons.",
+      "**Don't** add a fifth tab to the bottom nav; reach other screens from a screen's header.",
+      "**Don't** start from desktop."
     ]
   }
 }

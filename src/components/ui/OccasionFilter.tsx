@@ -3,7 +3,7 @@ import type { Occasion } from '@/types'
 
 type Value = Occasion | 'all'
 
-const pills: { value: Value; label: string }[] = [
+const tabs: { value: Value; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'work', label: 'Work' },
   { value: 'casual', label: 'Casual' },
@@ -18,19 +18,18 @@ interface Props {
 
 export default function OccasionFilter({ value, onChange }: Props) {
   return (
-    <div className="flex gap-2 px-5 pb-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {pills.map((p) => (
+    <div role="group" aria-label="Occasion" className="flex mx-5 border border-ink divide-x divide-ink">
+      {tabs.map((t) => (
         <button
-          key={p.value}
-          onClick={() => onChange(p.value)}
+          key={t.value}
+          onClick={() => onChange(t.value)}
+          aria-pressed={value === t.value}
           className={cn(
-            'font-body font-medium text-[12px] px-4 py-1.5 rounded-full border flex-shrink-0 transition-colors',
-            value === p.value
-              ? 'border-accent text-accent bg-accent-bg'
-              : 'border-border bg-surface text-text2'
+            'flex-1 h-11 caps text-[15px] transition-colors',
+            value === t.value ? 'bg-ink text-paper font-semibold' : 'text-ink active:bg-tint'
           )}
         >
-          {p.label}
+          {t.label}
         </button>
       ))}
     </div>

@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { useItems } from '@/hooks/useItems'
 import { useCreateOutfit } from '@/hooks/useOutfits'
 import { useWeather } from '@/hooks/useWeather'
 import { useAppStore } from '@/store/useAppStore'
-import { composeOutfit } from '@/lib/groq'
+import { composeOutfit, groqFailureMessage } from '@/lib/groq'
 import { cn } from '@/lib/utils'
+import ItemPhoto from '@/components/ui/ItemPhoto'
 import WashBadge from '@/components/ui/WashBadge'
+import { CheckIcon, CloseIcon } from '@/components/ui/icons'
 import type { Item, Outfit, Occasion, Category } from '@/types'
 
 const OCCASIONS: Occasion[] = ['casual', 'work', 'formal', 'gym', 'party', 'date', 'travel']
@@ -47,7 +48,7 @@ export default function OutfitComposer({ onSuccess }: Props) {
     try {
       const result = await composeOutfit(items, occasions, weather)
       if (!result) {
-        toast.error('Could not compose an outfit from these items')
+        toast.error(groqFailureMessage())
         return
       }
       setSelectedIds(result.itemIds)
@@ -59,9 +60,11 @@ export default function OutfitComposer({ onSuccess }: Props) {
     }
   }
 
+  // What still stands between the owner and Save, said next to the button rather than after a tap.
+  const missing = selectedIds.length < 2 ? 'Pick at least 2 items' : !name.trim() ? 'Give it a name' : null
+
   async function handleSave() {
-    if (!name.trim()) { toast.error('Name the outfit first'); return }
-    if (selectedIds.length < 2) { toast.error('Select at least 2 items'); return }
+    if (missing) return
     try {
       const outfit = await createOutfit.mutateAsync({
         user_id: userId,
@@ -70,67 +73,46 @@ export default function OutfitComposer({ onSuccess }: Props) {
         occasion_tags: occasions,
         wear_count: 0,
       })
-      toast.success('Outfit saved!')
+      toast.success('Outfit saved')
       onSuccess(outfit)
     } catch {
-      toast.error('Failed to save outfit')
+      toast.error("Couldn't save the outfit. Try again.")
     }
   }
 
+  const suggestLabel = isGenerating
+    ? 'Picking…'
+    : !occasions.length
+      ? 'Pick an occasion to get a suggestion'
+      : !weather
+        ? 'Waiting for the weather…'
+        : 'Suggest an outfit'
+
   return (
-    <div>
-      {/* Outfit name */}
-      <div className="px-5 pb-5 border-b border-border mb-5">
+    <div className="px-5">
+      <label>
+        <span className="field-label">Name</span>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Name this outfit..."
-          className="w-full font-display font-light text-[20px] text-text2 bg-transparent border-b border-border pb-1.5 outline-none placeholder:text-text2 focus:text-text1 transition-colors"
+          placeholder="Name this outfit"
+          className="field h-14 font-display text-[30px] tracking-[-0.02em]"
         />
-      </div>
+      </label>
 
-      {/* Selected items tray */}
-      <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 px-5 mb-1">Selected items</p>
-      {/* pt-2: the scroller clips vertically too, and the remove badges poke 8px above each thumbnail. */}
-      <div className="flex gap-3 px-5 pt-2 pb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {selectedItems.map((item) => (
-          <div key={item.id} className="flex flex-col items-center gap-1.5 flex-shrink-0">
-            <div className="relative w-16 h-16">
-              {item.image_url ? (
-                <img src={item.image_url} alt={item.name} className="w-16 h-16 rounded-[10px] object-cover border-[1.5px] border-accent" />
-              ) : (
-                <div className="w-16 h-16 rounded-[10px] bg-surface2 border-[1.5px] border-accent" />
-              )}
-              <button
-                onClick={() => toggleItem(item)}
-                aria-label={`Remove ${item.name}`}
-                className="tap-target [--tap-grow:12px] absolute -top-2 -right-2 w-5 h-5 bg-surface border border-border rounded-full flex items-center justify-center text-text2"
-              >
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M1 1l6 6M7 1L1 7"/>
-                </svg>
-              </button>
-            </div>
-            <span className="font-body text-[11px] text-text2 text-center max-w-[60px] truncate">{item.category}</span>
-          </div>
-        ))}
-        {selectedItems.length === 0 && (
-          <div className="w-16 h-16 rounded-[10px] border-[1.5px] border-dashed border-border flex items-center justify-center text-text2 text-2xl font-light">+</div>
-        )}
-      </div>
-
-      {/* Occasion selector */}
-      <div className="px-5 mb-5">
-        <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 mb-2.5">Occasion</p>
-        <div className="flex flex-wrap gap-2">
+      <div className="mt-6">
+        <span className="field-label mb-2">Occasion</span>
+        <div role="group" aria-label="Occasion" className="flex flex-wrap gap-2">
           {OCCASIONS.map((occ) => (
             <button
               key={occ}
               onClick={() => toggleOccasion(occ)}
-              className={`font-body font-medium text-[12px] px-3.5 py-1.5 rounded-full border capitalize transition-colors ${
-                occasions.includes(occ) ? 'border-accent text-accent bg-accent-bg' : 'border-border bg-surface text-text2'
-              }`}
+              aria-pressed={occasions.includes(occ)}
+              className={cn(
+                'h-11 px-3 border border-ink caps text-[15px]',
+                occasions.includes(occ) ? 'bg-ink text-paper font-semibold' : 'active:bg-tint'
+              )}
             >
               {occ}
             </button>
@@ -138,100 +120,106 @@ export default function OutfitComposer({ onSuccess }: Props) {
         </div>
       </div>
 
-      {/* AI compose — gated on an occasion, since that is what it composes for */}
-      <div className="px-5 mb-5">
-        <motion.button
-          whileTap={{ scale: 0.97 }}
+      {/* The AI picks for an occasion and the weather, so it waits for both. */}
+      <div className="mt-5">
+        <button
           onClick={handleGenerate}
           disabled={!occasions.length || !weather || isGenerating}
-          className={cn(
-            'w-full h-12 rounded-xl border font-body font-medium text-[14px] flex items-center justify-center gap-2 transition-colors',
-            occasions.length && weather
-              ? 'border-accent-border bg-accent-bg text-accent'
-              : 'border-border bg-surface text-text2'
-          )}
+          className="btn w-full normal-case tracking-normal font-semibold"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
-          </svg>
-          {isGenerating ? 'Composing...' : occasions.length ? 'Generate for me' : 'Pick an occasion first'}
-        </motion.button>
-        {reasoning && (
-          <p className="font-body text-[12px] text-text2 mt-2.5 leading-relaxed">{reasoning}</p>
-        )}
+          {suggestLabel}
+        </button>
+        {reasoning && <p className="mt-3 max-w-[38ch]">{reasoning}</p>}
       </div>
 
-      {/* Section divider */}
-      <div className="flex items-center gap-3 px-5 mb-4">
-        <div className="flex-1 h-px bg-border" />
-        <span className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2">Add Items</span>
-        <div className="flex-1 h-px bg-border" />
-      </div>
-
-      {/* Category tabs */}
-      <div className="flex gap-0 px-5 pb-4 border-b border-border overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {CAT_TABS.map((c) => (
-          <button
-            key={c}
-            onClick={() => setCatTab(c)}
-            className={`font-body font-medium text-[13px] pr-3.5 pb-2.5 relative capitalize flex-shrink-0 transition-colors ${
-              catTab === c ? 'text-accent' : 'text-text2'
-            }`}
-          >
-            {c === 'all' ? 'All' : c}
-            {catTab === c && <span className="absolute bottom-[-0.5px] left-0 right-3.5 h-px bg-accent" />}
-          </button>
-        ))}
-      </div>
-
-      {/* Item list */}
-      <div className="flex flex-col pb-[136px]">
-        {filteredItems.map((item) => {
-          const selected = selectedIds.includes(item.id)
-          return (
-            <div key={item.id} className="flex items-center gap-3.5 px-5 py-3.5 border-b border-border">
-              {item.image_url ? (
-                <img src={item.image_url} alt={item.name} className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-border" />
-              ) : (
-                <div className="w-12 h-12 rounded-lg bg-surface2 flex-shrink-0 border border-border" />
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="font-display font-light text-text1 text-[15px] mb-0.5 truncate">{item.name}</p>
-                <div className="flex items-center gap-2">
-                  <span className="font-body text-text2 text-[12px]">{item.brand}</span>
-                  <WashBadge state={item.wash_state} size="sm" />
-                </div>
+      <section className="mt-7">
+        <h2 className="display text-[30px]">In this outfit</h2>
+        {selectedItems.length === 0 ? (
+          <p className="text-ink2 mt-3">Nothing yet. Tick items from your wardrobe below.</p>
+        ) : (
+          <div className="flex gap-2 mt-3 -mx-5 px-5 overflow-x-auto no-scrollbar">
+            {selectedItems.map((item) => (
+              <div key={item.id} className="relative w-[104px] flex-shrink-0">
+                <ItemPhoto src={item.image_url} colors={item.color} className="w-full aspect-[3/4]" />
+                <button
+                  onClick={() => toggleItem(item)}
+                  aria-label={`Remove ${item.name}`}
+                  className="absolute top-0 right-0 w-9 h-9 bg-paper flex items-center justify-center"
+                >
+                  <CloseIcon />
+                </button>
+                <p className="text-[15px] leading-[1.2] mt-1.5 line-clamp-2">{item.name}</p>
               </div>
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={() => toggleItem(item)}
-                aria-label={`${selected ? 'Remove' : 'Add'} ${item.name}`}
-                aria-pressed={selected}
-                className={`tap-target relative w-7 h-7 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
-                  selected ? 'border-accent bg-accent-bg text-accent' : 'border-border bg-surface2 text-text2'
-                }`}
-              >
-                {selected ? (
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><polyline points="2 6 5 9 10 3"/></svg>
-                ) : (
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 2v8M2 6h8"/></svg>
-                )}
-              </motion.button>
-            </div>
-          )
-        })}
-      </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {/* Save bar */}
-      <div className="fixed bottom-[72px] left-0 right-0 px-5 py-3 bg-gradient-to-t from-bg via-bg/95 to-transparent">
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={handleSave}
-          disabled={createOutfit.isPending}
-          className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl disabled:opacity-50"
-        >
-          {createOutfit.isPending ? 'Saving...' : 'Save Outfit'}
-        </motion.button>
+      <section className="mt-7 pb-28">
+        <h2 className="display text-[30px]">Your wardrobe</h2>
+        <div role="group" aria-label="Category" className="flex mt-3 -mx-5 px-5 overflow-x-auto no-scrollbar">
+          {CAT_TABS.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCatTab(c)}
+              aria-pressed={catTab === c}
+              className={cn(
+                'flex-none h-11 px-3 border border-ink -ml-px first:ml-0 caps text-[15px]',
+                catTab === c ? 'bg-ink text-paper font-semibold' : 'active:bg-tint'
+              )}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {filteredItems.length === 0 ? (
+          <p className="text-ink2 mt-4">
+            {items.length === 0 ? 'Your wardrobe is empty. Add items first.' : `No ${catTab} in your wardrobe yet.`}
+          </p>
+        ) : (
+          <ul className="mt-4 border-t-2 border-ink">
+            {filteredItems.map((item) => {
+              const selected = selectedIds.includes(item.id)
+              return (
+                <li key={item.id}>
+                  <button
+                    onClick={() => toggleItem(item)}
+                    aria-pressed={selected}
+                    className="w-full flex items-center gap-3 py-2 border-b border-ink text-left"
+                  >
+                    <ItemPhoto src={item.image_url} colors={item.color} className="w-[54px] h-[66px] flex-shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold truncate">{item.name}</span>
+                      <span className="flex items-center gap-3 mt-0.5">
+                        {item.brand && <span className="text-[15px] text-ink2 truncate">{item.brand}</span>}
+                        <WashBadge state={item.wash_state} />
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        'w-7 h-7 border-2 border-ink flex items-center justify-center flex-shrink-0',
+                        selected && 'bg-ink text-paper'
+                      )}
+                    >
+                      {selected && <CheckIcon />}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* Save bar: sits on the nav, and says what is still missing instead of failing on tap. */}
+      <div className="fixed bottom-[68px] lg:bottom-0 left-0 lg:left-[240px] right-0 z-20 bg-paper border-t-2 border-ink px-5 py-3 flex items-center gap-4">
+        <p className="flex-1 text-[15px] text-ink2">
+          {missing ?? `${selectedIds.length} items`}
+        </p>
+        <button onClick={handleSave} disabled={!!missing || createOutfit.isPending} className="btn btn-solid">
+          {createOutfit.isPending ? 'Saving…' : 'Save outfit'}
+        </button>
       </div>
     </div>
   )

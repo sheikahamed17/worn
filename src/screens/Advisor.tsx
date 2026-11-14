@@ -4,12 +4,13 @@ import { useAdvisor } from '@/hooks/useAdvisor'
 import { useItems } from '@/hooks/useItems'
 import AdvisorResult from '@/components/features/AdvisorResult'
 import Skeleton from '@/components/ui/Skeleton'
-import { compressImage, fileToDataUrl } from '@/lib/utils'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { CameraIcon } from '@/components/ui/icons'
+import { cn, compressImage, fileToDataUrl } from '@/lib/utils'
 import { useAppStore } from '@/store/useAppStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/hooks/useWishlist'
-import { createWishlistItem } from '@/lib/data/wishlist'
-import { convertToBought } from '@/lib/data/wishlist'
+import { createWishlistItem, convertToBought } from '@/lib/data/wishlist'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 
@@ -17,10 +18,20 @@ const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity
 
 type InputMode = 'link' | 'photo'
 
+const MODES: Array<{ value: InputMode; label: string }> = [
+  { value: 'link', label: 'Link' },
+  { value: 'photo', label: 'Photo' },
+]
+
 export default function Advisor() {
   const navigate = useNavigate()
   const [mode, setMode] = useState<InputMode>('link')
   const [url, setUrl] = useState('')
+  // Already on the wishlist, so a second tap must not save it twice.
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
+  // Shown beside the verdict in photo mode, where the candidate has no stored image.
+  const [photo, setPhoto] = useState<string>()
   const fileRef = useRef<HTMLInputElement>(null)
   const { analyze, candidate, analysis, isLoading, reset } = useAdvisor()
   const { data: items = [] } = useItems()
@@ -32,181 +43,165 @@ export default function Advisor() {
 
   async function handleAnalyzeUrl() {
     if (!url.trim()) return
+    setSaved(false)
+    setPhoto(undefined)
     // A walled shop can still be judged from a screenshot, so open photo mode for one.
     if (await analyze({ url }) === 'blocked') setMode('photo')
   }
 
   async function handlePhotoUpload(file: File) {
+    setSaved(false)
     // Only Groq needs this photo - it is never stored - so it goes inline, not via R2.
-    await analyze({ imageUrl: await fileToDataUrl(await compressImage(file)) })
+    const dataUrl = await fileToDataUrl(await compressImage(file))
+    setPhoto(dataUrl)
+    await analyze({ imageUrl: dataUrl })
+  }
+
+  /** The candidate as a wishlist row. Saving and "I bought it" both start from it. */
+  function saveCandidate() {
+    return createWishlistItem({
+      user_id: userId,
+      name: candidate!.name,
+      brand: candidate!.brand,
+      source_url: mode === 'link' ? url || undefined : undefined,
+      image_url: candidate!.image_url,
+      currency: 'INR',
+      candidate_item: candidate!,
+      analysis: analysis!,
+      status: 'considering',
+    })
   }
 
   async function handleSaveToWishlist() {
-    if (!candidate || !analysis) return
+    if (!candidate || !analysis || saved || busy) return
+    setBusy(true)
     try {
-      await createWishlistItem({
-        user_id: userId,
-        name: candidate.name,
-        brand: candidate.brand,
-        source_url: url || undefined,
-        image_url: candidate.image_url,
-        currency: 'INR',
-        candidate_item: candidate,
-        analysis,
-        status: 'considering',
-      })
+      await saveCandidate()
       // These writes bypass the wishlist mutations, so the cached list (and the
       // count in the header) would otherwise stay stale until a remount.
       queryClient.invalidateQueries({ queryKey: ['wishlist', userId] })
-      toast.success('Saved to wishlist!')
+      setSaved(true)
+      toast.success('Saved to your wishlist')
     } catch {
-      toast.error('Failed to save')
+      toast.error("Couldn't save it. Try again.")
+    } finally {
+      setBusy(false)
     }
   }
 
   async function handleBought() {
-    if (!candidate || !analysis) return
+    if (!candidate || !analysis || busy) return
+    setBusy(true)
     try {
-      const wishItem = await createWishlistItem({
-        user_id: userId,
-        name: candidate.name,
-        brand: candidate.brand,
-        source_url: url || undefined,
-        image_url: candidate.image_url,
-        currency: 'INR',
-        candidate_item: candidate,
-        analysis,
-        status: 'considering',
-      })
+      const wishItem = await saveCandidate()
       const item = await convertToBought(wishItem.id)
       queryClient.invalidateQueries({ queryKey: ['wishlist', userId] })
       queryClient.invalidateQueries({ queryKey: ['items', userId] })
-      toast.success('Added to wardrobe!')
+      toast.success('Added to your wardrobe')
       navigate(`/item/${item.id}`)
     } catch {
-      toast.error('Failed to add item')
+      toast.error("Couldn't add it to your wardrobe. Try again.")
+    } finally {
+      setBusy(false)
     }
   }
 
+  function startOver() {
+    reset()
+    setUrl('')
+    setSaved(false)
+    setPhoto(undefined)
+  }
+
   return (
-    <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
-      {/* Header — the wishlist lives here rather than in BottomNav (FEATURES.md) */}
-      <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-5">
-        <div>
-          <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em] mb-1">Should I buy this?</h1>
-          <p className="font-body text-[13px] text-text2">Check before you spend</p>
-        </div>
-        <button
-          onClick={() => navigate('/wishlist')}
-          className="tap-target relative flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 flex-shrink-0 active:bg-surface"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/>
-          </svg>
-          Wishlist
-          {considering > 0 && <span className="text-accent font-medium">{considering}</span>}
-        </button>
-      </div>
-
-      {/* Input mode selector */}
-      <div className="flex gap-2.5 px-5 mb-3.5">
-        {([
-          { value: 'link', label: 'Paste a link', icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
-            </svg>
-          )},
-          { value: 'photo', label: 'Upload photo', icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[22px] h-[22px]">
-              <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
-            </svg>
-          )},
-        ] as { value: InputMode; label: string; icon: React.ReactNode }[]).map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() => { setMode(opt.value); reset() }}
-            className={`flex-1 rounded-xl border py-[18px] px-3 flex flex-col items-center gap-2 transition-colors ${
-              mode === opt.value ? 'border-accent bg-accent-bg' : 'border-border bg-surface2'
-            }`}
-          >
-            <span className={mode === opt.value ? 'text-accent' : 'text-text2'}>{opt.icon}</span>
-            <span className={`font-body font-medium text-[13px] ${mode === opt.value ? 'text-accent' : 'text-text2'}`}>{opt.label}</span>
+    <motion.main className="pb-24 lg:pb-10" {...PAGE}>
+      {/* The wishlist lives here rather than in the nav (FEATURES.md) */}
+      <ScreenHeader
+        title="Should I buy this?"
+        sub="Checked against what you already own."
+        action={
+          <button onClick={() => navigate('/wishlist')} className="link relative tap-target">
+            Wishlist{considering > 0 && ` (${considering})`}
           </button>
-        ))}
-      </div>
+        }
+      />
 
-      {/* URL input */}
-      {mode === 'link' && (
-        <div>
-          <div className={`flex items-center gap-2.5 mx-5 mb-5 rounded-xl px-4 py-3.5 border transition-colors ${url ? 'border-accent bg-surface2' : 'border-border bg-surface2'}`}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-text2 flex-shrink-0">
-              <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
-            </svg>
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="Paste product link..."
-              className="flex-1 bg-transparent font-body text-[13px] text-text1 placeholder:text-text2 outline-none"
-            />
-          </div>
-          {!analysis && (
-            <div className="px-5">
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                onClick={handleAnalyzeUrl}
-                disabled={isLoading || !url.trim()}
-                className="w-full h-[52px] bg-accent text-bg font-body font-medium text-[15px] rounded-xl disabled:opacity-50"
+      {!analysis && (
+        <div className="px-5">
+          <div role="group" aria-label="How to check" className="flex border border-ink divide-x divide-ink">
+            {MODES.map((m) => (
+              <button
+                key={m.value}
+                onClick={() => { setMode(m.value); reset() }}
+                aria-pressed={mode === m.value}
+                className={cn('flex-1 h-11 caps text-[15px]', mode === m.value ? 'bg-ink text-paper font-semibold' : 'active:bg-tint')}
               >
-                {isLoading ? 'Analysing...' : 'Analyse'}
-              </motion.button>
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'link' ? (
+            <div className="mt-6">
+              <label>
+                <span className="field-label">Product link</span>
+                <input
+                  type="url"
+                  inputMode="url"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="Paste a link from a shop"
+                  className="field"
+                />
+              </label>
+              <button onClick={handleAnalyzeUrl} disabled={isLoading || !url.trim()} className="btn btn-solid w-full mt-4">
+                {isLoading ? 'Checking…' : 'Check it'}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <input type="file" accept="image/*" ref={fileRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoUpload(f) }} />
+              <button onClick={() => fileRef.current?.click()} disabled={isLoading} className="btn btn-solid w-full">
+                <CameraIcon />
+                {isLoading ? 'Checking…' : 'Choose a photo'}
+              </button>
+              <p className="text-[15px] text-ink2 mt-3">A screenshot of the product page works. The photo is only read, never stored.</p>
             </div>
           )}
         </div>
       )}
 
-      {/* Photo input */}
-      {mode === 'photo' && !analysis && (
-        <div className="px-5">
-          <input type="file" accept="image/*" ref={fileRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoUpload(f) }} />
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={() => fileRef.current?.click()}
-            disabled={isLoading}
-            className="w-full h-40 bg-surface2 border border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-3"
-          >
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-text2">
-              <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
-            </svg>
-            <p className="font-body text-text2 text-[14px]">{isLoading ? 'Analysing...' : 'Tap to upload photo'}</p>
-          </motion.button>
-        </div>
-      )}
-
-      {/* Loading skeleton */}
       {isLoading && (
-        <div className="mx-5 mt-4 bg-surface border border-border rounded-[20px] p-5 space-y-4">
-          <div className="flex gap-3.5">
-            <Skeleton className="w-[72px] h-[72px] rounded-[10px] flex-shrink-0" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
+        <div className="px-5 mt-7">
+          <div className="flex gap-4">
+            <Skeleton className="w-[84px] h-[112px] flex-shrink-0" />
+            <div className="flex-1 space-y-3 pt-1">
+              <Skeleton className="h-9 w-3/4" />
+              <Skeleton className="h-5 w-1/2" />
             </div>
           </div>
-          <Skeleton className="h-px" />
-          {[0,1,2].map((i) => <Skeleton key={i} className="h-8" />)}
+          <div className="mt-6 space-y-4">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}
+          </div>
         </div>
       )}
 
-      {/* Result */}
       {analysis && candidate && (
-        <AdvisorResult
-          analysis={analysis}
-          candidate={candidate}
-          userItems={items}
-          onSaveToWishlist={handleSaveToWishlist}
-          onBought={handleBought}
-        />
+        <>
+          <AdvisorResult
+            analysis={analysis}
+            candidate={candidate}
+            userItems={items}
+            photo={photo}
+            saved={saved}
+            busy={busy}
+            onSaveToWishlist={handleSaveToWishlist}
+            onBought={handleBought}
+          />
+          <p className="px-5 mt-5">
+            <button onClick={startOver} className="link relative tap-target">Check something else</button>
+          </p>
+        </>
       )}
     </motion.main>
   )

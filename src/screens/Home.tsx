@@ -5,14 +5,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAppStore } from '@/store/useAppStore'
 import { useWeather } from '@/hooks/useWeather'
 import { useSuggestion } from '@/hooks/useSuggestion'
-import { useOutfits } from '@/hooks/useOutfits'
-import { useLogWear } from '@/hooks/useOutfits'
+import { useItems } from '@/hooks/useItems'
+import { useOutfits, useLogWear } from '@/hooks/useOutfits'
 import BottomSheet from '@/components/ui/BottomSheet'
+import ItemPhoto from '@/components/ui/ItemPhoto'
 import OccasionFilter from '@/components/ui/OccasionFilter'
 import DailySuggestion, { type SuggestionEmptyReason } from '@/components/features/DailySuggestion'
 import RatingPrompt from '@/components/features/RatingPrompt'
 import WeatherOverrideSheet from '@/components/features/WeatherOverrideSheet'
-import { daysAgo } from '@/lib/utils'
+import { daysAgo, localDateKey } from '@/lib/utils'
 import { getWeatherOverride, setWeatherOverride } from '@/lib/weather'
 import { signOut } from '@/hooks/useAuth'
 import toast from 'react-hot-toast'
@@ -26,49 +27,51 @@ export default function Home() {
   const [showMenu, setShowMenu] = useState(false)
   const [showWeather, setShowWeather] = useState(false)
   const [isManualWeather, setIsManualWeather] = useState(() => getWeatherOverride() !== null)
+  // Set when the owner asks for a different outfit after logging one today.
+  const [pickingAgain, setPickingAgain] = useState(false)
   const user = useAppStore((s) => s.user)
   const activeOccasion = useAppStore((s) => s.activeOccasion)
   const setActiveOccasion = useAppStore((s) => s.setActiveOccasion)
   const { data: weather, isPending: weatherPending, refetch: refetchWeather } = useWeather()
   const { suggestion, isLoading, attempted, generate, refresh } = useSuggestion()
+  const { data: items = [], isPending: itemsPending } = useItems()
   const { data: outfits = [], isPending: outfitsPending } = useOutfits()
   const logWear = useLogWear()
 
-  // Same filters useSuggestion applies, so an empty card can name the real reason
+  const byLastWorn = outfits
+    .filter((o) => o.last_worn_at)
+    .sort((a, b) => new Date(b.last_worn_at!).getTime() - new Date(a.last_worn_at!).getTime())
+  const recentWorn = byLastWorn.slice(0, 5)
+
+  // Once an outfit is logged today the question is answered, so Home shows that outfit
+  // rather than suggesting another one straight away.
+  const today = localDateKey()
+  const wornToday = byLastWorn.find((o) => localDateKey(new Date(o.last_worn_at!)) === today) ?? null
+  const wearingToday = pickingAgain ? null : wornToday
+
+  // Same filters useSuggestion applies, so an empty state can name the real reason
   // instead of always asking for outfits the owner may already have.
   const cleanOutfits = outfits.filter((o) => (o.items ?? []).every((i) => i.wash_state !== 'needs_wash'))
-  const emptyReason: SuggestionEmptyReason = !outfits.length
-    ? 'no-outfits'
-    : !cleanOutfits.length
-      ? 'all-in-wash'
-      : activeOccasion !== 'all' && !cleanOutfits.some((o) => o.occasion_tags.includes(activeOccasion))
-        ? 'no-occasion'
-        : 'unavailable'
+  const emptyReason: SuggestionEmptyReason = !items.length
+    ? 'no-items'
+    : !outfits.length
+      ? 'no-outfits'
+      : !cleanOutfits.length
+        ? 'all-in-wash'
+        : activeOccasion !== 'all' && !cleanOutfits.some((o) => o.occasion_tags.includes(activeOccasion))
+          ? 'no-occasion'
+          : 'unavailable'
   // Weather can take up to 8s while geolocation decides, and the pick itself runs in an
   // effect after the first paint. Until both have happened there is nothing to judge, so
   // show the skeleton rather than flashing "unavailable". A weather fetch that failed is
-  // not pending, so it falls through to the card's Try again instead of spinning forever.
+  // not pending, so it falls through to Try again instead of spinning forever.
   const suggestionLoading =
     isLoading ||
+    itemsPending ||
     outfitsPending ||
     (emptyReason === 'unavailable' && (weatherPending || (!!weather && !attempted)))
-  // generate() needs weather, so without it a retry has to fetch the weather first.
-  const retrySuggestion = () => (weather ? refresh() : refetchWeather())
 
   useEffect(() => { generate() }, [generate])
-
-  const firstName = user?.email?.split('@')[0] ?? 'there'
-  const hour = new Date().getHours()
-  // The small hours are still "evening" to a person who is awake at 00:34.
-  const greeting =
-    hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-  const today = new Date()
-  const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' })
-
-  const recentWorn = outfits
-    .filter((o) => o.last_worn_at)
-    .sort((a, b) => new Date(b.last_worn_at!).getTime() - new Date(a.last_worn_at!).getTime())
-    .slice(0, 5)
 
   async function handleWear() {
     if (!suggestion) return
@@ -80,10 +83,26 @@ export default function Home() {
         weather_desc: weather?.description,
         item_ids: suggestion.outfit.item_ids,
       })
-      toast.success('Logged! Enjoy your outfit.')
-      refresh()
+      setPickingAgain(false)
+      toast.success('Wear logged')
     } catch {
-      toast.error('Failed to log wear')
+      toast.error("Couldn't log that wear. Try again.")
+    }
+  }
+
+  function handlePickAgain() {
+    setPickingAgain(true)
+    refresh()
+  }
+
+  function handleEmptyAction() {
+    switch (emptyReason) {
+      case 'no-items': return navigate('/add')
+      case 'no-outfits': return navigate('/outfits/new')
+      case 'all-in-wash': return navigate('/health')
+      case 'no-occasion': return setActiveOccasion('all')
+      // generate() needs weather, so without it a retry has to fetch the weather first.
+      case 'unavailable': return void (weather ? refresh() : refetchWeather())
     }
   }
 
@@ -91,95 +110,74 @@ export default function Home() {
     setWeatherOverride(snapshot)
     setIsManualWeather(snapshot !== null)
     // The weather query caches for an hour, so it will not notice the override
-    // on its own — and the daily suggestion reads weather straight from it.
+    // on its own, and the daily suggestion reads weather straight from it.
     queryClient.invalidateQueries({ queryKey: ['weather'] })
-    toast.success(snapshot ? 'Weather updated' : 'Back to automatic weather')
+    toast.success(snapshot ? 'Weather set' : 'Back to automatic weather')
   }
 
   return (
     <>
-      <motion.main className="pb-[72px] lg:pb-10" {...PAGE}>
-        {/* Header */}
-        <div className="px-5 pt-3 pb-4">
-          <div className="flex justify-between items-start mb-2.5">
-            <div>
-              <h1 className="font-display font-light text-[24px] text-text1 tracking-[-0.01em]">
-                {greeting}, {firstName.charAt(0).toUpperCase() + firstName.slice(1)}
-              </h1>
-              <p className="font-body text-[13px] text-text2 mt-0.5">{dateStr}</p>
-            </div>
-            <button
-              onClick={() => setShowMenu(true)}
-              aria-label="Account"
-              className="tap-target relative w-[38px] h-[38px] rounded-full bg-surface2 border border-border flex items-center justify-center font-body font-medium text-[13px] text-accent flex-shrink-0 active:bg-surface"
-            >
-              {firstName.charAt(0).toUpperCase()}
-            </button>
-          </div>
+      <motion.main className="pb-24 lg:pb-10" {...PAGE}>
+        <header className="flex items-center justify-between gap-4 px-5 h-14">
+          <p className="font-display font-bold text-[28px] leading-none tracking-[-0.01em] lg:invisible">Worn</p>
           {weather && (
-            <button
-              onClick={() => setShowWeather(true)}
-              className="tap-target relative inline-flex items-center gap-1.5 bg-surface2 border border-border rounded-full px-3 py-1.5 font-body text-[12px] text-text2 active:bg-surface"
-            >
-              <svg viewBox="0 0 14 14" fill="currentColor" className="w-3.5 h-3.5 text-warning">
-                <circle cx="7" cy="7" r="3"/>
-                <path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.93 2.93l1.06 1.06M10.01 10.01l1.06 1.06M2.93 11.07l1.06-1.06M10.01 3.99l1.06-1.06" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-              </svg>
-              {weather.city} · {weather.temp}°C · {weather.description}
-              {isManualWeather && <span className="text-accent">· set by you</span>}
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="ml-0.5 opacity-60">
-                <path d="M6 9l6 6 6-6"/>
-              </svg>
+            <button onClick={() => setShowWeather(true)} className="link text-[16px] relative tap-target truncate">
+              {weather.city} {weather.temp}°, {weather.description.toLowerCase()}
+              {isManualWeather && ' (set by you)'}
             </button>
           )}
-        </div>
+        </header>
 
-        {/* Occasion filter */}
-        <OccasionFilter value={activeOccasion} onChange={setActiveOccasion} />
-
-        {/* Yesterday's wear, if it still needs a rating. Renders null when there is none. */}
         <RatingPrompt />
 
-        {/* Daily suggestion */}
         <DailySuggestion
           suggestion={suggestion}
+          wearingToday={wearingToday}
           isLoading={suggestionLoading}
+          isLogging={logWear.isPending}
           emptyReason={emptyReason}
           occasion={activeOccasion}
           onWear={handleWear}
           onSkip={refresh}
-          onRetry={retrySuggestion}
+          onPickAgain={handlePickAgain}
+          onEmptyAction={handleEmptyAction}
+          onOpenItem={(item) => navigate(`/item/${item.id}`)}
         />
 
-        {/* Recently worn */}
-        {recentWorn.length > 0 && (
-          <>
-            <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 px-5 mb-3">
-              Recently Worn
-            </p>
-            <div className="flex gap-2.5 px-5 pb-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {recentWorn.map((o) => (
-                <div
-                  key={o.id}
-                  onClick={() => navigate(`/outfits/${o.id}`)}
-                  className="bg-surface border border-border rounded-xl px-3.5 py-2.5 flex-shrink-0 min-w-[120px] cursor-pointer"
-                >
-                  <p className="font-body font-medium text-text1 text-[13px] mb-0.5 truncate">{o.name}</p>
-                  <p className="font-body text-text2 text-[11px]">{daysAgo(o.last_worn_at!)}</p>
-                </div>
-              ))}
-            </div>
-          </>
+        {outfits.length > 0 && !wearingToday && (
+          <section className="mt-7">
+            <span className="field-label px-5 mb-2">Suggest for</span>
+            <OccasionFilter value={activeOccasion} onChange={setActiveOccasion} />
+          </section>
         )}
+
+        {recentWorn.length > 0 && (
+          <section className="mt-7">
+            <h2 className="display text-[30px] px-5">Recently worn</h2>
+            <div className="flex gap-2 mt-3 px-5 overflow-x-auto no-scrollbar">
+              {recentWorn.map((o) => {
+                const lead = (o.items ?? []).find((i) => i.image_url) ?? o.items?.[0]
+                return (
+                  <button key={o.id} onClick={() => navigate(`/outfits/${o.id}`)} className="w-[112px] flex-shrink-0 text-left">
+                    <ItemPhoto src={lead?.image_url} colors={lead?.color} className="w-full aspect-[3/4]" />
+                    <span className="block font-semibold text-[16px] leading-[1.2] mt-1.5 line-clamp-2">{o.name}</span>
+                    <span className="block text-[15px] text-ink2 tabular-nums">{daysAgo(o.last_worn_at!)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        <p className="px-5 mt-9 text-[15px] text-ink2">
+          <button onClick={() => setShowMenu(true)} className="link relative tap-target">Account</button>
+        </p>
       </motion.main>
 
-      {/* Profile sheet — rendered outside motion.main so fixed positioning is relative to viewport */}
       <BottomSheet isOpen={showMenu} onClose={() => setShowMenu(false)}>
-        <p className="font-body text-[13px] text-text2 mb-4">{user?.email}</p>
-        <button
-          onClick={async () => { setShowMenu(false); await signOut() }}
-          className="w-full h-12 bg-danger-bg border border-danger-border text-danger font-body font-medium text-[15px] rounded-xl"
-        >
+        <p className="display text-[30px]">Account</p>
+        <p className="text-ink2 mt-2 mb-6 break-all">Signed in as {user?.email}</p>
+        <button onClick={async () => { setShowMenu(false); await signOut() }} className="btn w-full">
           Sign out
         </button>
       </BottomSheet>

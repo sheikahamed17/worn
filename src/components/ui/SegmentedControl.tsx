@@ -1,32 +1,34 @@
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 interface Option {
   value: string
   label: string
-  icon?: string
+  icon?: ReactNode
 }
 
 interface Props {
   options: Option[]
   value: string
   onChange: (value: string) => void
+  label: string
 }
 
-export default function SegmentedControl({ options, value, onChange }: Props) {
+/** A switch of joined boxes with a heavy border: one of these is always on. */
+export default function SegmentedControl({ options, value, onChange, label }: Props) {
   return (
-    <div className="flex gap-1.5 bg-surface2 rounded-xl p-1">
+    <div role="group" aria-label={label} className="flex border-2 border-ink divide-x-2 divide-ink">
       {options.map((opt) => (
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
+          aria-pressed={value === opt.value}
           className={cn(
-            'flex-1 h-10 rounded-lg font-body font-medium text-[13px] flex items-center justify-center gap-1.5 transition-colors',
-            value === opt.value
-              ? 'bg-accent-bg text-accent border border-accent/30'
-              : 'text-text2'
+            'flex-auto h-[50px] px-2 flex items-center justify-center gap-1.5 caps text-[15px] font-semibold whitespace-nowrap transition-colors',
+            value === opt.value ? 'bg-ink text-paper' : 'text-ink active:bg-tint'
           )}
         >
-          {opt.icon && <span>{opt.icon}</span>}
+          {opt.icon}
           {opt.label}
         </button>
       ))}

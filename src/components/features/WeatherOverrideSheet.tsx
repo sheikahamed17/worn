@@ -41,45 +41,34 @@ function WeatherForm({
 
   const step = (by: number) => setTemp((t) => Math.min(MAX_TEMP, Math.max(MIN_TEMP, t + by)))
 
+  const stepButton = 'w-[52px] h-[52px] border-2 border-ink text-[26px] leading-none flex items-center justify-center active:bg-tint'
+
   return (
     <>
-      <p className="font-display font-light text-[20px] text-text1 mb-1">Set the weather</p>
-      <p className="font-body text-[13px] text-text2 mb-5">
+      <p className="display text-[30px]">Set the weather</p>
+      <p className="text-ink2 mt-2 mb-6">
         {isManual
-          ? 'Using your manual reading for today.'
-          : `Automatic${current?.city ? ` for ${current.city}` : ''}. Override it if it looks wrong.`}
+          ? 'Using the reading you set for today.'
+          : `Read automatically${current?.city ? ` for ${current.city}` : ''}. Change it if it looks wrong.`}
       </p>
 
-      <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 mb-2.5">Temperature</p>
-      <div className="flex items-center justify-center gap-6 mb-6">
-        <button
-          onClick={() => step(-1)}
-          aria-label="Decrease temperature"
-          className="w-12 h-12 rounded-full bg-surface2 border border-border text-text1 font-body text-[22px] leading-none flex items-center justify-center active:bg-surface"
-        >
-          −
-        </button>
-        <span className="font-display font-light text-[38px] text-text1 tabular-nums min-w-[92px] text-center">
-          {temp}°C
-        </span>
-        <button
-          onClick={() => step(1)}
-          aria-label="Increase temperature"
-          className="w-12 h-12 rounded-full bg-surface2 border border-border text-text1 font-body text-[22px] leading-none flex items-center justify-center active:bg-surface"
-        >
-          +
-        </button>
+      <span className="field-label mb-2">Temperature</span>
+      <div className="flex items-center gap-4 mb-6">
+        <button onClick={() => step(-1)} aria-label="Lower the temperature" className={stepButton}>−</button>
+        <span className="display text-[46px] tabular-nums flex-1 text-center">{temp}°C</span>
+        <button onClick={() => step(1)} aria-label="Raise the temperature" className={stepButton}>+</button>
       </div>
 
-      <p className="font-body font-medium text-[11px] tracking-[0.08em] uppercase text-text2 mb-2.5">Conditions</p>
-      <div className="flex flex-wrap gap-2 mb-7">
+      <span className="field-label mb-2">Conditions</span>
+      <div role="group" aria-label="Conditions" className="flex flex-wrap gap-2 mb-7">
         {CONDITIONS.map((c) => (
           <button
             key={c}
             onClick={() => setCondition(c)}
+            aria-pressed={condition === c}
             className={cn(
-              'font-body font-medium text-[12px] px-3.5 py-1.5 rounded-full border transition-colors',
-              condition === c ? 'border-accent text-accent bg-accent-bg' : 'border-border bg-surface text-text2'
+              'h-11 px-3 border border-ink caps text-[15px]',
+              condition === c ? 'bg-ink text-paper font-semibold' : 'active:bg-tint'
             )}
           >
             {c}
@@ -92,7 +81,7 @@ function WeatherForm({
           onSave({ temp, description: condition, city: current?.city ?? 'your area' })
           onClose()
         }}
-        className="w-full h-12 bg-accent text-bg font-body font-medium text-[15px] rounded-xl mb-2.5 active:opacity-90"
+        className="btn btn-solid w-full"
       >
         Use this
       </button>
@@ -103,7 +92,7 @@ function WeatherForm({
             onSave(null)
             onClose()
           }}
-          className="w-full h-12 bg-surface2 border border-border text-text2 font-body font-medium text-[15px] rounded-xl"
+          className="btn w-full mt-2"
         >
           Back to automatic
         </button>

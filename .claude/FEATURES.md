@@ -19,29 +19,30 @@ Three entry modes, all produce a structured Item object.
 - `groq.ts:enrichFromPhoto(imageUrl)` → same structured output
 - Same confirm-and-save flow
 
-**Manual mode:**
-- User types brand + item name
-- "Auto-fill" button → `groq.ts:enrichFromText(brand + name)` web-search style
-- Fallback: user fills fields manually
-- Color picker: clickable circle swatches (not a dropdown)
-- Category: icon grid selector
-- Tags: multi-select pill toggle
+**By hand:**
+- The form opens empty: photo, name, brand, size, category
+- "Fill in the rest from the name" → `groq.ts:enrichFromText(name)`. What the owner
+  already typed wins over the AI's guess; a failure says why (`groqFailureMessage()`)
 
 **Shared:**
-- Preview card updates live as fields fill
-- All fields optional except name + category
+- All three modes end in the same form ("Check the details"). Name, brand, size,
+  category and photo can be corrected there; the AI's other fields show as rows
+- Save is disabled until there is a name and a category, and says which is missing
+- A failed photo read keeps the uploaded photo and hands over to the form
+- An item with no photo is shown as a swatch of its own colour (`lib/swatch.ts`)
 - On save: item added, navigate to ItemDetail
 
 ---
 
 ### 2. Outfit Builder
 - Select items from catalog (filterable by category)
-- Name the outfit (Cormorant font input, underline style)
+- Name the outfit (serif input on a ruled line)
 - Tag with occasion(s)
-- **Generate for me** — AI composes an outfit from your wardrobe for the selected
+- **Suggest an outfit** — AI composes an outfit from your wardrobe for the selected
   occasion(s) and pre-fills the composer (name + items + one-line reasoning).
   Disabled until an occasion is picked. Skips items in the wash. Nothing is saved
   until you press Save. See `groq.ts:composeOutfit`.
+- The save bar says what is still missing (2 items, a name) instead of failing on tap
 - Save → new outfit row + navigate to OutfitDetail
 - Edit existing outfits from OutfitDetail screen
 
@@ -54,7 +55,7 @@ Three entry modes, all produce a structured Item object.
   - Sets each item.wash_state = 'worn' (if was 'clean')
   - Creates wear_log row
 - ItemDetail segmented control: manually set Clean / Worn / Needs Wash
-- Wash state drives badge color everywhere item appears
+- Wash state shows everywhere an item appears: the laundry tub symbol and a word; only Needs wash is red
 - Items with wash_state = 'needs_wash' are excluded from suggestions
 
 ---
@@ -74,12 +75,16 @@ Runs on app open (Home screen). Logic in `useSuggestion` hook.
 - Apply weather filter: if temp > 30°C, deprioritize outerwear-heavy outfits
 
 **Step 4 — AI reasoning:**
-- Top 3 candidate outfits → `groq.ts:generateSuggestion(candidates, weather, occasion)`
+- Top 5 candidate outfits → `groq.ts:generateSuggestion(candidates, weather, occasion)`
 - Returns: chosen outfit + 1-2 sentence reasoning string
 
 **Step 5 — Display:**
-- Hero card with outfit items, reasoning block, two CTAs
-- "Show another" → skip current, pick next candidate, log as skipped=true
+- Lead photo, outfit name, the reasoning as plain text, two actions, then the pieces
+- "Another" → asks for a fresh pick
+- Once an outfit is logged today, Home shows "You're wearing this today" for it instead
+  of suggesting again; "Pick something else" asks for a new pick
+- Empty states name the real reason (no items, no outfits, everything in the wash,
+  nothing for this occasion, or the pick failed) and offer the one way forward
 - Result cached in Zustand for session (don't re-run on every render)
 
 ---
@@ -99,19 +104,19 @@ Given candidate item + user's full item catalog:
 5. Verdict: strong-buy | consider | already-own-this | skip
 
 **Result card shows:**
-- Item preview (image + name + price)
-- 3 score bars (pair count, redundancy, gap fill)
-- Outfit unlock highlight box (gold tint)
-- Verdict chip
-- "Best paired with" horizontal scroll (pairedItemIds → Item thumbnails)
-- Two CTAs: Save to Wishlist / I Bought It (→ auto-creates item)
+- The verdict as the heading, beside the item's photo, then the AI's reason (25 words at most)
+- 3 score bars (pairs with, overlap, fills a gap) and the number of new outfits
+- "Goes with" horizontal scroll (pairedItemIds → item photos)
+- Two actions: Save to wishlist (once; it then reads "On your wishlist") / I bought it (→ creates the item)
+- `groq.ts:tidyAnalysis` enforces the numbers in code: scores are 0-100, paired ids are
+  ones that were sent, and the pair count matches them
 
 ---
 
 ## Should Have (Phase 4–5)
 
 ### Occasion + Weather Filtering
-- Occasion filter pills on Home screen (All / Work / Casual / Formal / Gym)
+- Occasion filter (joined tabs) on Home screen (All / Work / Casual / Formal / Gym)
 - Persisted in Zustand store per session
 - Weather: fetched once per day via Open-Meteo, cached in localStorage
   - `weather.ts`: `https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weathercode`

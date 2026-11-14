@@ -129,14 +129,15 @@ System:
 You are a wardrobe compatibility analyst. Analyze whether a new item is worth buying.
 Return ONLY JSON matching this schema exactly:
 {
-  "pairCount": number,          // how many existing items pair well (0 to userItems.length)
-  "redundancyScore": number,    // 0-100: how redundant (0=unique, 100=exact duplicate)
-  "gapFillScore": number,       // 0-100: how much it fills wardrobe gaps (100=fills critical gap)
-  "outfitUnlocks": number,      // estimated new outfit combos this enables
+  "pairCount": number,          // how many wardrobe items it pairs well with: 0 to the number listed
+  "redundancyScore": number,    // integer 0-100: 0 = nothing like it, 100 = an exact duplicate
+  "gapFillScore": number,       // integer 0-100: 100 = fills a clear gap, 0 = fills none
+  "outfitUnlocks": number,      // estimated number of new outfits it makes possible
   "verdict": "strong-buy" | "consider" | "already-own-this" | "skip",
-  "pairedItemIds": string[],    // ids of existing items that pair well
-  "reasoning": string           // max 20 words explaining verdict
+  "pairedItemIds": string[],    // ids of the wardrobe items it pairs with, only from the list
+  "reasoning": string           // at most 25 words, plain language, second person
 }
+The scores, the verdict and the reasoning must agree. pairCount must equal the length of pairedItemIds.
 
 User:
 Candidate item to buy:
@@ -145,8 +146,13 @@ Candidate item to buy:
 Current wardrobe ({userItems.length} items):
 {userItems.map(i => `ID:${i.id} | ${i.name} | ${i.brand} | ${i.category} | colors:${i.color.join(',')} | occasions:${i.occasion_tags.join(',')}`).join('\n')}
 
-Analyze compatibility. Consider: color theory, style coherence, occasion overlap, redundancy.
+Consider colour, style, occasion overlap and redundancy.
 ```
+
+Guarantees enforced in code (`tidyAnalysis`), not left to the model:
+- Scores are whole numbers from 0 to 100; a model that answers on a 0-1 scale is rescaled.
+- `pairedItemIds` keeps only ids that were sent, and `pairCount` is their count.
+- The wardrobe is capped at `ADVISOR_POOL` (60) items, and the screen counts pairings out of that same number.
 
 ---
 

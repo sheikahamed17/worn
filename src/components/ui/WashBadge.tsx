@@ -1,28 +1,30 @@
 import { cn } from '@/lib/utils'
+import { TubIcon } from './icons'
 import type { WashState } from '@/types'
 
 interface Props {
   state: WashState
-  size?: 'sm' | 'md'
+  className?: string
 }
 
-const config: Record<WashState, { label: string; className: string; icon: string }> = {
-  clean:      { label: 'Clean',      className: 'bg-success-bg text-success border-success-border',   icon: '✓' },
-  worn:       { label: 'Worn',       className: 'bg-warning-bg text-warning border-warning-border',   icon: '↺' },
-  // U+FE0E keeps ⚠ a text glyph; without it iOS draws a yellow emoji.
-  needs_wash: { label: 'Needs wash', className: 'bg-danger-bg text-danger border-danger-border',      icon: '⚠︎' },
+const LABELS: Record<WashState, string> = {
+  clean: 'Clean',
+  worn: 'Worn',
+  needs_wash: 'Needs wash',
 }
 
-export default function WashBadge({ state, size = 'md' }: Props) {
-  const { label, className, icon } = config[state]
+/** Wash state as a care label says it: the tub symbol and a word. Only "Needs wash" is red. */
+export default function WashBadge({ state, className }: Props) {
   return (
-    <span className={cn(
-      'font-body font-medium rounded-full border inline-flex items-center gap-1',
-      size === 'sm' ? 'text-[10px] px-2 py-0.5' : 'text-[11px] px-2.5 py-0.5',
-      className
-    )}>
-      <span>{icon}</span>
-      {label}
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 caps text-[14px] whitespace-nowrap',
+        state === 'needs_wash' ? 'text-red font-semibold' : 'text-ink2',
+        className
+      )}
+    >
+      <TubIcon state={state} />
+      {LABELS[state]}
     </span>
   )
 }

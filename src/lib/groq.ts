@@ -21,11 +21,11 @@ export const getLastGroqFailure = (): GroqFailure => lastFailure
 /** Human-readable, already suited to a toast. */
 export function groqFailureMessage(f: GroqFailure = lastFailure): string {
   switch (f) {
-    case 'rate-limited': return 'Too many AI requests just now - wait a few seconds and try again'
-    case 'model-gone':   return 'The AI model is unavailable - this needs a code update'
-    case 'bad-image':    return "Couldn't read that image - try a different photo"
-    case 'network':      return 'Could not reach the AI service - check your connection'
-    default:             return 'AI analysis failed'
+    case 'rate-limited': return 'The AI is busy. Wait a few seconds and try again'
+    case 'model-gone':   return 'The AI model has been retired. Worn needs an update before this works'
+    case 'bad-image':    return "The AI couldn't read that image. Try a different photo"
+    case 'network':      return "Couldn't reach the AI. Check your connection and try again"
+    default:             return "The AI didn't give a usable answer. Try again"
   }
 }
 
@@ -240,38 +240,72 @@ export async function analyzeCompatibility(
   candidate: Partial<Item>,
   userItems: Item[]
 ): Promise<AdvisorAnalysis | null> {
-  const itemLines = userItems.slice(0, 25)
+  // The screen says "N of your M items", so the model must see the same M it is counted against.
+  const pool = userItems.slice(0, ADVISOR_POOL)
+  const itemLines = pool
     .map((i) => `ID:${i.id} | ${i.name} | ${i.brand ?? ''} | ${i.category} | colors:${i.color.join(',')} | occasions:${i.occasion_tags.join(',')}`)
     .join('\n')
 
   const raw = await groqChat(TEXT_MODEL, [
     {
       role: 'system',
-      content: `You are a wardrobe compatibility analyst. Analyze whether a new item is worth buying.
-Return ONLY JSON matching this schema exactly:
+      content: `You are a wardrobe compatibility analyst. Decide whether a new item is worth buying.
+Return ONLY JSON matching this schema exactly. No markdown. No extra fields.
 {
-  "pairCount": number,
-  "redundancyScore": number,
-  "gapFillScore": number,
-  "outfitUnlocks": number,
+  "pairCount": number,        // how many wardrobe items it pairs well with: 0 to the number listed
+  "redundancyScore": number,  // integer 0-100. 0 = nothing like it in the wardrobe, 100 = an exact duplicate
+  "gapFillScore": number,     // integer 0-100. 100 = fills a clear gap, 0 = fills none
+  "outfitUnlocks": number,    // estimated number of new outfits it makes possible
   "verdict": "strong-buy" | "consider" | "already-own-this" | "skip",
-  "pairedItemIds": string[],
-  "reasoning": string
-}`,
+  "pairedItemIds": string[],  // ids of the wardrobe items it pairs with. Only ids from the list
+  "reasoning": string         // at most 25 words, plain language, second person: the main reason for the verdict
+}
+The scores, the verdict and the reasoning must agree with each other. pairCount must equal the length of pairedItemIds.`,
     },
     {
       role: 'user',
       content: `Candidate item to buy:
 ${JSON.stringify(candidate)}
 
-Current wardrobe (${userItems.length} items):
+Current wardrobe (${pool.length} items):
 ${itemLines}
 
-Analyze compatibility. Consider: color theory, style coherence, occasion overlap, redundancy.`,
+Consider colour, style, occasion overlap and redundancy.`,
     },
   ], true)
   if (!raw) return null
-  try { return JSON.parse(raw) } catch { return null }
+  try {
+    return tidyAnalysis(JSON.parse(raw), new Set(pool.map((i) => i.id)))
+  } catch {
+    return null
+  }
+}
+
+/** The most wardrobe items the Advisor sends, so a large wardrobe cannot blow up the prompt. */
+export const ADVISOR_POOL = 60
+
+/**
+ * Guarantees enforced in code, not left to the model: scores are whole numbers from 0
+ * to 100 (a model that answers on a 0-1 scale is rescaled), paired ids are ones that
+ * were actually sent, and the pair count matches them.
+ */
+function tidyAnalysis(a: AdvisorAnalysis, known: Set<string>): AdvisorAnalysis | null {
+  if (!a || typeof a.verdict !== 'string') return null
+  const score = (n: unknown) => {
+    const v = Number(n)
+    if (!Number.isFinite(v)) return 0
+    return Math.round(Math.min(100, Math.max(0, v > 0 && v < 1 ? v * 100 : v)))
+  }
+  const pairedItemIds = Array.isArray(a.pairedItemIds) ? a.pairedItemIds.filter((id) => known.has(id)) : []
+  return {
+    ...a,
+    pairedItemIds,
+    pairCount: pairedItemIds.length,
+    redundancyScore: score(a.redundancyScore),
+    gapFillScore: score(a.gapFillScore),
+    outfitUnlocks: Math.max(0, Math.round(Number(a.outfitUnlocks) || 0)),
+    reasoning: typeof a.reasoning === 'string' ? a.reasoning.trim() : '',
+  }
 }
 
 const COMPOSE_SYSTEM = `You are a personal stylist. Compose ONE outfit from the wardrobe given.

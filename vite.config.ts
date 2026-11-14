@@ -23,8 +23,8 @@ export default defineConfig({
         name: 'Worn',
         short_name: 'Worn',
         description: 'Your wardrobe, remembered.',
-        theme_color: '#0D0D0D',
-        background_color: '#0D0D0D',
+        theme_color: '#FBFBF9',
+        background_color: '#FBFBF9',
         display: 'standalone',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
