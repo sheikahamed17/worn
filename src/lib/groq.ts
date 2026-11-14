@@ -72,6 +72,9 @@ async function groqChat(model: string, messages: unknown[], jsonMode = false): P
     max_tokens: 2048,
     ...(jsonMode && { response_format: { type: 'json_object' } }),
   })
+  // A call that gets through but returns unparseable JSON never reaches fail(), so
+  // without this reset groqFailureMessage() would repeat an older call's reason.
+  lastFailure = 'unknown'
 
   try {
     const res = await postToGroq(body)

@@ -10,10 +10,14 @@ const AMAZON_PRODUCT_IMG = /m\.media-amazon\.com\/images\/I\//i
 const SKIP_MICROLINK = /amazon\.(com|in|co\.uk|de|fr|ca|com\.au|co\.jp)|ajio\.com|myntra\.com|flipkart\.com/i
 // Akamai/bot-protection page signatures — means Jina got blocked
 const BLOCKED_CONTENT = /403 Forbidden|You don't have permission to access|access denied|enable JavaScript and cookies|unusual traffic|I'm not a robot|captcha/i
+// Shops whose product pages never reach us, so an empty read there means a wall, not a bad link
+const WALLED_SHOPS = /ajio\.com|myntra\.com|flipkart\.com/i
 
 export interface ScrapeResult {
   text: string
   imageUrl: string | null
+  /** No text because the shop walls off scrapers; a photo of the product is the way in. */
+  blocked: boolean
 }
 
 // URL patterns that indicate thumbnails/logos rather than product images
@@ -60,6 +64,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
 
     // ── Text + Jina images ──────────────────────────────────────────────────
     let text = ''
+    let walled = false
     let jinaImageUrl: string | null = null
 
     if (jinaRes.status === 'fulfilled' && jinaRes.value.ok) {
@@ -69,8 +74,10 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
         const json = await jinaRes.value.json()
         const title: string = json?.data?.title ?? ''
         const content: string = json?.data?.content ?? json?.data?.text ?? ''
-        // Detect bot-protection pages (Akamai 403) — leave text empty so caller can show specific error
-        if (content && !BLOCKED_CONTENT.test(content.slice(0, 500))) {
+        // Detect bot-protection pages (Akamai 403) — leave text empty and say so, for a specific error
+        if (BLOCKED_CONTENT.test(content.slice(0, 500))) {
+          walled = true
+        } else if (content) {
           text = extractText(content, title)
         }
 
@@ -89,7 +96,9 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       } else {
         // Jina returned plain text/markdown (fallback)
         const full = await jinaRes.value.text()
-        if (full.length >= 100) {
+        if (BLOCKED_CONTENT.test(full.slice(0, 500))) {
+          walled = true
+        } else if (full.length >= 100) {
           text = extractText(full)
           const mdImg = full.match(/!\[.*?\]\((https?:\/\/[^\s)]+)\)/)
           const rawImg = full.match(
@@ -116,8 +125,8 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     // For Amazon, mlImageUrl is always null (microlink skipped), so jinaImageUrl is used
     const imageUrl = mlImageUrl ?? jinaImageUrl
 
-    return { text, imageUrl }
+    return { text, imageUrl, blocked: !text && (walled || WALLED_SHOPS.test(url)) }
   } catch {
-    return { text: '', imageUrl: null }
+    return { text: '', imageUrl: null, blocked: false }
   }
 }

@@ -48,6 +48,7 @@ worn/
 │   │   ├── api.ts          # apiFetch / apiJson — every /api call; re-auths a lapsed Access session
 │   │   ├── weather.ts      # Open-Meteo fetch + cache
 │   │   ├── scraper.ts      # Jina.ai URL scraping, via /api/scrape
+│   │   ├── linkReader.ts   # readItemFromLink: scrape → enrich → photo, with a failure reason
 │   │   └── data/
 │   │       ├── items.ts    # Items CRUD
 │   │       ├── outfits.ts  # Outfits CRUD + logWear
@@ -102,9 +103,11 @@ in, on localhost only.
 ## Data Flow
 
 **Item ingestion (link mode):**
-URL input → `scraper.ts` → `/api/scrape` (Jina reader) → raw markdown →
+URL input → `linkReader.ts:readItemFromLink()` → `scraper.ts` → `/api/scrape` (Jina reader) → raw markdown →
 `groq.ts:enrichFromText()` → structured Item metadata →
-user confirms → `data/items.ts:createItem()` → `POST /api/items` → D1
+user confirms → `data/items.ts:createItem()` → `POST /api/items` → D1.
+The Advisor reads links through the same `readItemFromLink()`, so a failed link
+(`blocked`, `unreadable`, `ai`) is reported the same way on both screens.
 
 **Item ingestion (photo mode):**
 photos → `compressImage` → first photo `uploadImage()` → R2, all photos

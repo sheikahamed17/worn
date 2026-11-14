@@ -202,7 +202,9 @@ Guarantees enforced in code, not left to the model:
 6. All three text calls share `openai/gpt-oss-120b`. Only `enrichFromPhoto` needs a separate model, because it is the one call that sends an image — keep that split in mind when swapping IDs.
 
 ## Error Handling
-- Groq rate limit (429): retry once after 2s, then show "AI unavailable" toast
-- JSON parse fail: retry once with stricter system prompt, then return null
+- Groq rate limit (429): wait for Groq's `retry-after` (plus 15%) and retry once; give up at once if that wait would pass 15s (MISTAKES.md #10)
+- Every failure returns null, and `groqFailureMessage()` turns the reason into toast copy (rate limited, model gone, bad image, network, or "AI analysis failed")
+- JSON parse fail: return null, no retry. `groqChat` resets the failure reason at the start of each call, so a parse failure never repeats an older call's reason
+- Product links: `lib/linkReader.ts:readItemFromLink()` is the single path from a URL to item fields, for Add item and the Advisor alike. It returns why it failed: `blocked` (a walled shop: both suggest a photo), `unreadable` (Add item suggests Manual, the Advisor a photo) or `ai` (`groqFailureMessage()`)
 - Network fail: show toast, let user save item without AI enrichment
 - Never block the UX waiting for Groq — always show optimistic UI first

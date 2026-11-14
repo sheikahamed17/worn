@@ -32,6 +32,7 @@ src/
     groq.ts            All Groq calls and prompts (sent through the Worker)
     models.json        The Groq model ids, the one place to change them
     scraper.ts         Turns the Worker's Jina read of a product page into text + a photo URL
+    linkReader.ts      Product link → item fields, with why it failed; shared by Add item and the Advisor
     weather.ts, wardrobeHealth.ts, utils.ts
   store/useAppStore.ts Zustand store (current user, active occasion filter, cached daily suggestion)
   types/index.ts       Shared TypeScript types/interfaces

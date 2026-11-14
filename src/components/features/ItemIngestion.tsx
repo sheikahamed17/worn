@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { scrapeUrl } from '@/lib/scraper'
+import { readItemFromLink } from '@/lib/linkReader'
 import { enrichFromText, enrichFromPhoto, groqFailureMessage } from '@/lib/groq'
 import { useCreateItem } from '@/hooks/useItems'
 import { compressImage, fileToDataUrl } from '@/lib/utils'
@@ -13,7 +13,6 @@ type Tab = 'link' | 'photo' | 'manual'
 
 const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
 const SIZE_CATS: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear']
-const BLOCKS_SCRAPING = /ajio\.com|myntra\.com|flipkart\.com/i
 
 interface Props {
   onSuccess: (item: Item) => void
@@ -36,21 +35,20 @@ export default function ItemIngestion({ onSuccess }: Props) {
     if (!url.trim()) return
     setIsAnalyzing(true)
     try {
-      const { text, imageUrl } = await scrapeUrl(url)
-      if (!text) {
-        if (BLOCKS_SCRAPING.test(url)) {
+      const read = await readItemFromLink(url)
+      if (!read.ok) {
+        if (read.reason === 'blocked') {
           setTab('photo')
           toast('This site blocks scraping — screenshot the product and upload it here', { icon: '📷', duration: 5000 })
-        } else {
+        } else if (read.reason === 'unreadable') {
           toast.error("Couldn't read that page — try the Manual tab")
+        } else {
+          toast.error(groqFailureMessage())
         }
         return
       }
-      const data = await enrichFromText(text)
-      if (!data) { toast.error('AI extraction failed — try the Manual tab'); return }
-      const resolvedImage = imageUrl || data.image_url || undefined
-      setPreview({ ...data, source_url: url, image_url: resolvedImage })
-      if (!resolvedImage && /amazon\./i.test(url)) {
+      setPreview(read.item)
+      if (!read.item.image_url && /amazon\./i.test(url)) {
         toast("Amazon blocks image fetching — tap the photo icon to add one", { icon: '📷' })
       }
     } finally {

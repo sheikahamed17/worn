@@ -32,7 +32,8 @@ export default function Advisor() {
 
   async function handleAnalyzeUrl() {
     if (!url.trim()) return
-    await analyze({ url })
+    // A walled shop can still be judged from a screenshot, so open photo mode for one.
+    if (await analyze({ url }) === 'blocked') setMode('photo')
   }
 
   async function handlePhotoUpload(file: File) {
