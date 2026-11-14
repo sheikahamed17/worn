@@ -68,7 +68,7 @@ export default function DailySuggestion({
   if (!outfit) {
     const { title, body, action } = emptyCopy(emptyReason, occasion)
     return (
-      <div className="px-5 pt-8 pb-2 border-t-2 border-ink">
+      <div className="px-5 pt-8 pb-2 border-t-2 border-ink lg:px-10">
         <p className="display text-[46px]">{title}</p>
         <p className="text-[18px] text-ink2 mt-4 max-w-[34ch]">{body}</p>
         <button onClick={onEmptyAction} className="btn btn-solid mt-6">{action}</button>
@@ -80,11 +80,20 @@ export default function DailySuggestion({
   const items = outfit.items ?? []
 
   return (
-    <motion.div key={outfit.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-      <ItemPhoto src={lead?.image_url} colors={lead?.color} alt="" className="w-full h-[340px] lg:h-[480px]" />
-      <Stitch />
+    <motion.div
+      key={outfit.id}
+      className="lg:grid lg:grid-cols-2 lg:items-start"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+    >
+      {/* Desktop: the photograph holds the left half while the label scrolls beside it. */}
+      <div className="lg:sticky lg:top-0">
+        <ItemPhoto src={lead?.image_url} colors={lead?.color} alt="" className="w-full h-[340px] lg:h-[calc(100vh-86px)]" />
+        <Stitch />
+      </div>
 
-      <div className="px-5 pt-5">
+      <div className="px-5 pt-5 lg:px-10 lg:pt-8">
         <h1 className="display text-[52px]">{outfit.name}</h1>
 
         {wearingToday ? (

@@ -165,17 +165,19 @@ export default function ItemDetail() {
 
   return (
     <>
-      <motion.main className="pb-24 lg:pb-10 min-h-screen" {...PAGE}>
+      <motion.main className="pb-24 lg:pb-10 min-h-screen lg:grid lg:grid-cols-2 lg:items-start" {...PAGE}>
         <input type="file" accept="image/*" ref={imgRef} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImagePick(f) }} />
 
-        {/* Lead: the photograph, or a block of the item's colour asking for one */}
+        {/* Lead: the photograph, or a block of the item's colour asking for one.
+            Desktop: it holds the left half while the details scroll beside it. */}
+        <div className="lg:sticky lg:top-0">
         <div className="relative">
           <PhotoBar onBack={() => navigate(-1)} onActions={openActions} actionsLabel="Item actions" />
           <ItemPhoto
             src={item.image_url}
             colors={item.color}
             alt={item.name}
-            className={cn('w-full', hasPhoto ? 'h-[400px] lg:h-[520px]' : 'h-[280px]')}
+            className={cn('w-full lg:h-[calc(100vh-30px)]', hasPhoto ? 'h-[400px]' : 'h-[280px]')}
           />
           {!hasPhoto && (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -190,8 +192,9 @@ export default function ItemDetail() {
           )}
         </div>
         <Stitch />
+        </div>
 
-        <div className="px-5 pt-5">
+        <div className="px-5 pt-5 lg:px-10 lg:pt-14">
           <h1 className="display text-[46px]">{item.name}</h1>
           <p className="text-ink2 mt-2">{[item.brand, sentence(item.category)].filter(Boolean).join(' · ')}</p>
 

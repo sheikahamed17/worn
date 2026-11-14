@@ -30,7 +30,7 @@ function ItemRows({ rows, onOpen }: { rows: Array<{ item: Item; fact: string }>;
 
 function Group({ title, why, children }: { title: string; why: string; children: ReactNode }) {
   return (
-    <section className="px-5 mt-8 first:mt-0">
+    <section className="px-5 mb-8">
       <h2 className="display text-[30px]">{title}</h2>
       <p className="text-ink2 mt-2 max-w-[38ch]">{why}</p>
       {children}
@@ -60,7 +60,7 @@ export default function WardrobeHealth() {
           </p>
         </div>
       ) : (
-        <>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-2 lg:items-start">
           {report.washQueue.length > 0 && (
             <Group
               title={`${report.washQueue.length} to wash`}
@@ -114,7 +114,7 @@ export default function WardrobeHealth() {
               </ul>
             </Group>
           )}
-        </>
+        </div>
       )}
     </motion.main>
   )

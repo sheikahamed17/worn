@@ -21,7 +21,7 @@ function AuthenticatedApp() {
     <div className="min-h-screen bg-paper">
       <BottomNav />
       <div className="lg:ml-[240px]">
-        <div className="lg:max-w-[880px] min-h-screen">
+        <div className="min-h-screen">
           <AnimatePresence mode="wait">
             <Routes>
               <Route path="/" element={<Navigate to="/home" replace />} />

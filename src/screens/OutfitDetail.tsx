@@ -113,14 +113,17 @@ export default function OutfitDetail() {
 
   return (
     <>
-      <motion.main className="pb-44 lg:pb-28 min-h-screen" {...PAGE}>
+      <motion.main className="pb-44 lg:pb-28 min-h-screen lg:grid lg:grid-cols-2 lg:items-start" {...PAGE}>
+        {/* Desktop: the photograph holds the left half while the details scroll beside it. */}
+        <div className="lg:sticky lg:top-0">
         <div className="relative">
           <PhotoBar onBack={() => navigate(-1)} onActions={openActions} actionsLabel="Outfit actions" />
-          <ItemPhoto src={lead?.image_url} colors={lead?.color} alt="" className="w-full h-[340px] lg:h-[480px]" />
+          <ItemPhoto src={lead?.image_url} colors={lead?.color} alt="" className="w-full h-[340px] lg:h-[calc(100vh-126px)]" />
         </div>
         <Stitch />
+        </div>
 
-        <div className="px-5 pt-5">
+        <div className="px-5 pt-5 lg:px-10 lg:pt-14">
           <h1 className="display text-[46px]">{outfit.name}</h1>
           {outfit.notes && <p className="text-[18px] mt-3 max-w-[36ch]">{outfit.notes}</p>}
 

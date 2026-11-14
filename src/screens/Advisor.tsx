@@ -114,7 +114,7 @@ export default function Advisor() {
   }
 
   return (
-    <motion.main className="pb-24 lg:pb-10" {...PAGE}>
+    <motion.main className="pb-24 lg:pb-10 lg:max-w-[720px]" {...PAGE}>
       {/* The wishlist lives here rather than in the nav (FEATURES.md) */}
       <ScreenHeader
         title="Should I buy this?"

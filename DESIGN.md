@@ -153,7 +153,7 @@ The base is a 390px phone with a 20px gutter. A screen is one column.
 - **Rules, not boxes:** a group starts with a 2px Print Black rule; rows inside it are separated by 1px rules. Space between groups is 28px.
 - **Grids:** the wardrobe is two columns of 3:4 photographs with an 8px column gap and no borders.
 - **Nav clearance:** every scrolling screen leaves 96px at the bottom for the fixed nav.
-- **Desktop (1024px and up):** the bottom nav becomes a 240px left rail, and content sits in a column up to 880px wide with the wardrobe grid widening to three and four columns. Desktop adapts the phone layout and never drives it.
+- **Desktop (1024px and up):** the bottom nav becomes a 240px left rail and content fills the rest of the width. Screens with a lead photo split in two: the photograph and its stitched band hold the left half at full height while the label scrolls on the right. The outfit builder puts the outfit on the left and the wardrobe on the right; grids gain columns; forms (Add item, Advisor) stay in a 720px column so fields don't stretch. Sheets are 560px wide. Desktop adapts the phone layout and never drives it.
 
 ## Elevation & Depth
 

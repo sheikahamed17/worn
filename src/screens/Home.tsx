@@ -118,7 +118,7 @@ export default function Home() {
   return (
     <>
       <motion.main className="pb-24 lg:pb-10" {...PAGE}>
-        <header className="flex items-center justify-between gap-4 px-5 h-14">
+        <header className="flex items-center justify-between gap-4 px-5 lg:px-10 h-14">
           <p className="font-display font-bold text-[28px] leading-none tracking-[-0.01em] lg:invisible">Worn</p>
           {weather && (
             <button onClick={() => setShowWeather(true)} className="link text-[16px] relative tap-target truncate">
@@ -145,7 +145,7 @@ export default function Home() {
         />
 
         {outfits.length > 0 && !wearingToday && (
-          <section className="mt-7">
+          <section className="mt-7 lg:px-5 lg:max-w-[640px]">
             <span className="field-label px-5 mb-2">Suggest for</span>
             <OccasionFilter value={activeOccasion} onChange={setActiveOccasion} />
           </section>
@@ -153,8 +153,8 @@ export default function Home() {
 
         {recentWorn.length > 0 && (
           <section className="mt-7">
-            <h2 className="display text-[30px] px-5">Recently worn</h2>
-            <div className="flex gap-2 mt-3 px-5 overflow-x-auto no-scrollbar">
+            <h2 className="display text-[30px] px-5 lg:px-10">Recently worn</h2>
+            <div className="flex gap-2 mt-3 px-5 lg:px-10 overflow-x-auto no-scrollbar">
               {recentWorn.map((o) => {
                 const lead = (o.items ?? []).find((i) => i.image_url) ?? o.items?.[0]
                 return (
@@ -169,7 +169,7 @@ export default function Home() {
           </section>
         )}
 
-        <p className="px-5 mt-9 text-[15px] text-ink2">
+        <p className="px-5 lg:px-10 mt-9 text-[15px] text-ink2">
           <button onClick={() => setShowMenu(true)} className="link relative tap-target">Account</button>
         </p>
       </motion.main>

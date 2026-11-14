@@ -72,7 +72,7 @@ export default function Wishlist() {
       ) : (
         <>
           {considering.length > 0 && (
-            <ul className="px-5 space-y-8">
+            <ul className="px-5 space-y-8 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8 lg:space-y-0">
               {considering.map((item) => {
                 const meta = [item.brand, price(item)].filter(Boolean).join(' · ') || `Saved ${formatDate(item.created_at)}`
                 return (

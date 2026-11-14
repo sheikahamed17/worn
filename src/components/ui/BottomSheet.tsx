@@ -22,7 +22,7 @@ export default function BottomSheet({ isOpen, onClose, children }: Props) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            className="fixed bottom-0 left-0 right-0 z-50 bg-paper border-t-2 border-ink p-5 pb-8 max-h-[88vh] overflow-y-auto lg:left-[240px]"
+            className="fixed bottom-0 left-0 right-0 z-50 bg-paper border-t-2 border-ink p-5 pb-8 max-h-[88vh] overflow-y-auto lg:left-[240px] lg:right-auto lg:w-[560px] lg:border-r-2"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

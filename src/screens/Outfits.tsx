@@ -43,7 +43,7 @@ export default function Outfits() {
           <button onClick={() => navigate('/outfits/new')} className="btn btn-solid mt-6">Build an outfit</button>
         </div>
       ) : (
-        <ul className="px-5 space-y-8 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
+        <ul className="px-5 space-y-8 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
           {outfits.map((outfit) => {
             const items = outfit.items ?? []
             return (

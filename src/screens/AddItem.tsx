@@ -15,7 +15,7 @@ export default function AddItem() {
   }
 
   return (
-    <motion.main className="pb-24 lg:pb-10" {...PAGE}>
+    <motion.main className="pb-24 lg:pb-10 lg:max-w-[720px]" {...PAGE}>
       <ScreenHeader title="Add item" onBack={() => navigate(-1)} />
       <ItemIngestion onSuccess={handleSuccess} />
     </motion.main>

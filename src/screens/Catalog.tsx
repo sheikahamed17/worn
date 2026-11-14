@@ -101,7 +101,7 @@ export default function Catalog() {
           <button onClick={() => { setSearch(''); setCat('all') }} className="btn mt-5">Show everything</button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-2 gap-y-6 px-5 mt-5">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-x-2 gap-y-6 px-5 mt-5">
           {filtered.map((item) => (
             <ItemCard key={item.id} item={item} onClick={() => navigate(`/item/${item.id}`)} />
           ))}

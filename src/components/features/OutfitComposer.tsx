@@ -89,7 +89,9 @@ export default function OutfitComposer({ onSuccess }: Props) {
         : 'Suggest an outfit'
 
   return (
-    <div className="px-5">
+    <div className="px-5 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
+      {/* Desktop: the outfit on the left, the wardrobe to pick from on the right. */}
+      <div>
       <label>
         <span className="field-label">Name</span>
         <input
@@ -135,7 +137,7 @@ export default function OutfitComposer({ onSuccess }: Props) {
       <section className="mt-7">
         <h2 className="display text-[30px]">In this outfit</h2>
         {selectedItems.length === 0 ? (
-          <p className="text-ink2 mt-3">Nothing yet. Tick items from your wardrobe below.</p>
+          <p className="text-ink2 mt-3">Nothing yet. Tick items from your wardrobe.</p>
         ) : (
           <div className="flex gap-2 mt-3 -mx-5 px-5 overflow-x-auto no-scrollbar">
             {selectedItems.map((item) => (
@@ -155,7 +157,9 @@ export default function OutfitComposer({ onSuccess }: Props) {
         )}
       </section>
 
-      <section className="mt-7 pb-28">
+      </div>
+
+      <section className="mt-7 lg:mt-0 pb-28">
         <h2 className="display text-[30px]">Your wardrobe</h2>
         <div role="group" aria-label="Category" className="flex mt-3 -mx-5 px-5 overflow-x-auto no-scrollbar">
           {CAT_TABS.map((c) => (
