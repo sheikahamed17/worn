@@ -1,15 +1,34 @@
+<p align="center">
+  <img src="docs/logo.svg" width="420" alt="Worn. Your wardrobe, remembered.">
+</p>
+
 # Worn
 
-Your wardrobe, remembered. A mobile-first PWA for cataloguing clothes, building outfits, tracking wear/wash state, and using AI to enrich new items from a product link or photo — plus an AI "should I buy this?" advisor that checks a candidate item against your existing wardrobe.
+A wardrobe manager that runs as an app on your phone. You catalogue your clothes, build outfits, and log what you wear and what needs washing. It suggests an outfit each morning for the occasion and the weather, fills in a new item's details from a shop link or a photo, and tells you whether something you're about to buy goes with what you already own.
 
 **Live:** https://worn.sdsheikahamed.workers.dev. It's a single-user app behind Cloudflare Access, where you sign in with a one-time code sent by email. To install it on a phone, open that URL and use *Add to Home Screen*.
+
+## Design
+
+Worn looks like a garment's care label joined to a lookbook page: a white page, black print, ruled rows, square corners, one red, and a large serif for names. The photographs carry the colour. The full system is in [`DESIGN.md`](DESIGN.md), and who it's for is in [`PRODUCT.md`](PRODUCT.md).
+
+The logo is that label. A stitched red band sews it in, the name is set in Bodoni Moda, and the three tubs are the wash states the app tracks: clean, worn, needs wash.
+
+| File | Used for |
+|---|---|
+| `docs/logo.svg` | The full logo, shown above |
+| `public/icons/icon.svg` | The square mark, and the browser tab icon |
+| `public/icons/icon-192.png`, `icon-512.png` | The home-screen icon, rendered from `icon.svg` |
+
+Both SVGs are outlines, so they render without the fonts installed. If you change `icon.svg`, render the two PNGs from it again.
 
 ## Tech stack
 
 - **Frontend**: React 18 + TypeScript, Vite 6
 - **Routing**: react-router-dom 7
 - **Data/state**: @tanstack/react-query 5 (server state), Zustand 5 (client state)
-- **Styling**: Tailwind CSS 3, Framer Motion for transitions
+- **Styling**: Tailwind CSS 3 with the tokens in `tailwind.config.ts`, Framer Motion for transitions
+- **Type**: Bodoni Moda and Archivo Narrow, from Google Fonts
 - **Backend**: Cloudflare — D1 (SQLite database), R2 (private photo storage)
 - **Sign-in**: Cloudflare Access in front of the whole Worker. The Worker also verifies Access's signed token and an email allowlist, and fails closed if either is missing.
 - **AI**: Groq API (LLM calls for item enrichment, outfit suggestions, purchase-compatibility analysis), proxied through the Worker so the key never reaches the browser
@@ -22,7 +41,8 @@ Your wardrobe, remembered. A mobile-first PWA for cataloguing clothes, building 
 src/
   screens/             One component per route (Home, Catalog, AddItem, ItemDetail, Outfits, OutfitBuilder,
                        OutfitDetail, Advisor, Wishlist, WardrobeHealth), plus Splash
-  components/ui/       Reusable presentational components (cards, badges, nav, sheets)
+  components/ui/       Presentational components with no hooks: ItemCard, ItemPhoto, WashBadge, Stitch, the nav,
+                       sheets, tabs, and the icon set (icons.tsx)
   components/features/ Larger feature components (ItemIngestion, OutfitComposer, AdvisorResult, DailySuggestion,
                        RatingPrompt, WeatherOverrideSheet)
   hooks/               React Query hooks wrapping the data layer, plus useAuth, useAdvisor, useSuggestion, useWeather
@@ -33,6 +53,7 @@ src/
     models.json        The Groq model ids, the one place to change them
     scraper.ts         Turns the Worker's Jina read of a product page into text + a photo URL
     linkReader.ts      Product link → item fields, with why it failed; shared by Add item and the Advisor
+    swatch.ts          Item colour words → the swatch shown when an item has no photo
     weather.ts, wardrobeHealth.ts, utils.ts
   store/useAppStore.ts Zustand store (current user, active occasion filter, cached daily suggestion)
   types/index.ts       Shared TypeScript types/interfaces
@@ -84,6 +105,7 @@ npx wrangler d1 migrations apply worn --remote  # only when migrations/ changed
 - **Pushing to GitHub doesn't deploy.** Only `npm run deploy` changes the live site.
 - **Secrets apply right away.** `npx wrangler secret put <NAME>` creates a new version on its own, so it needs no redeploy.
 - **The PWA updates one visit late.** After a deploy, the installed app runs the old bundle until it's closed and reopened.
+- **A new home-screen icon needs a reinstall.** Phones keep the icon from when the app was added; remove it and add it again.
 - **First-time setup** (creating D1 and R2, the secrets, Cloudflare Access) is in `.claude/COMMANDS.md`.
 
 ## Troubleshooting
@@ -99,7 +121,7 @@ Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/
 | Adding an item: *"Groq refused the Worker's API key"* | `GROQ_API_KEY` was revoked or rotated | `npx wrangler secret put GROQ_API_KEY` |
 | AI features fail with a 404 | Groq retired a model, which it does on short notice | `npm run check:models`, then update `src/lib/models.json`. The vision model must accept images. |
 | AI rate-limit error after a couple of photos | Groq's free tier allows about 7-8k tokens a minute, roughly two photo enrichments | Wait a minute |
-| Link import: *"Couldn't read that page"* | `/api/scrape` returned 429 because `JINA_API_KEY` isn't set, or 422 because Jina couldn't load the page | Set the key; for 422, use the Manual tab (MISTAKES #12) |
+| Link import: *"Couldn't read that page"* | `/api/scrape` returned 429 because `JINA_API_KEY` isn't set, or 422 because Jina couldn't load the page | Set the key; for 422, use the *By hand* tab (MISTAKES #12) |
 | A fix doesn't show up after deploying | The PWA is still serving the old bundle | Close and reopen the app |
 
 ## Known constraints worth knowing before you dig in

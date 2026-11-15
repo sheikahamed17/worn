@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- The stitch band with the wordmark's W. icon-192.png and icon-512.png are rendered from this with Bodoni Moda 700 loaded. -->
-  <rect width="512" height="512" fill="#B3122A"/>
-  <path d="M0 58h512M0 454h512" stroke="#FBFBF9" stroke-opacity=".85" stroke-width="12" stroke-dasharray="34 22"/>
-  <text x="256" y="356" font-family="'Bodoni Moda', Didot, 'Bodoni MT', serif" font-size="300" font-weight="700" style="font-variation-settings:'opsz' 6" fill="#FBFBF9" text-anchor="middle">W</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Worn">
+  <!-- Worn's mark: a garment label, sewn in along the top. Outlined from Bodoni Moda 700, so it needs no font. -->
+  <rect width="512" height="512" fill="#FBFBF9"/>
+  <rect width="512" height="132" fill="#B3122A"/><path d="M0 30H512M0 102H512" stroke="#FBFBF9" stroke-opacity=".85" stroke-width="12" stroke-dasharray="34 22"/>
+  <path d="M219.53 447.40L192.97 447.40L106.18 208.48L75.66 208.48L75.66 196.60L355.33 196.60L355.33 208.48L268.87 208.48L332.73 387.01L397.24 208.48L370.18 208.48L370.18 196.60L436.35 196.60L436.35 208.48L410.44 208.48L324.64 447.40L302.86 447.40L215.91 208.48L164.26 208.48L227.95 387.01L258.48 302.70L265.24 321.67L219.53 447.40ZM329.59 201.88L295.44 293.79L284.55 286.36L316.72 200.23L329.59 201.88Z" fill="#111111"/>
 </svg>
