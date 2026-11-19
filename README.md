@@ -8,6 +8,16 @@ A wardrobe manager that runs as an app on your phone. You catalogue your clothes
 
 **Live:** https://worn.sdsheikahamed.workers.dev. It's a single-user app behind Cloudflare Access, where you sign in with a one-time code sent by email. To install it on a phone, open that URL and use *Add to Home Screen*.
 
+## Screenshots
+
+| Home | Wardrobe | Item |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="240" alt="Home: today's suggested outfit"> | <img src="docs/screenshots/wardrobe.png" width="240" alt="Wardrobe grid"> | <img src="docs/screenshots/item.png" width="240" alt="Item detail with wash state"> |
+| **Outfits** | **Outfit** | **Studio** |
+| <img src="docs/screenshots/outfits.png" width="240" alt="Saved outfits"> | <img src="docs/screenshots/outfit.png" width="240" alt="Outfit detail"> | <img src="docs/screenshots/studio.png" width="240" alt="Studio 3D try-on"> |
+| **Add item** | **Should I buy this?** | **Wardrobe health** |
+| <img src="docs/screenshots/add.png" width="240" alt="Add item from a link, photo or by hand"> | <img src="docs/screenshots/advisor.png" width="240" alt="Pre-purchase advisor"> | <img src="docs/screenshots/health.png" width="240" alt="Wardrobe health gaps"> |
+
 ## Design
 
 Worn looks like a garment's care label joined to a lookbook page: a white page, black print, ruled rows, square corners, one red, and a large serif for names. The photographs carry the colour. The full system is in [`DESIGN.md`](DESIGN.md), and who it's for is in [`PRODUCT.md`](PRODUCT.md).
