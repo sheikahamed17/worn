@@ -1,5 +1,7 @@
 import { TEXT_MODEL, VISION_MODEL } from './models'
 import { apiFetch } from './api'
+import { isDemo } from './demo'
+import { demoAnalyze, demoCompose, demoEnrich, demoSuggestion } from './demoAI'
 import type { Item, AdvisorAnalysis, Outfit, WeatherSnapshot, Occasion } from '@/types'
 
 /** Groq's retry-after is the earliest safe moment; a little slack avoids a second 429. */
@@ -7,7 +9,7 @@ const RETRY_PADDING = 1.15
 /** Beyond this the spinner is worse than an honest failure. */
 const MAX_RETRY_WAIT_MS = 15_000
 
-export type GroqFailure = 'rate-limited' | 'model-gone' | 'bad-image' | 'network' | 'unknown'
+export type GroqFailure = 'rate-limited' | 'model-gone' | 'bad-image' | 'network' | 'demo' | 'unknown'
 
 /**
  * Why the most recent call failed, so the UI can say something true instead of a
@@ -25,6 +27,7 @@ export function groqFailureMessage(f: GroqFailure = lastFailure): string {
     case 'model-gone':   return 'The AI model has been retired. Worn needs an update before this works'
     case 'bad-image':    return "The AI couldn't read that image. Try a different photo"
     case 'network':      return "Couldn't reach the AI. Check your connection and try again"
+    case 'demo':         return "The demo's AI is simulated and can't read photos. Add the item by hand instead"
     default:             return "The AI didn't give a usable answer. Try again"
   }
 }
@@ -182,6 +185,10 @@ Schema: {
 }`
 
 export async function enrichFromText(text: string): Promise<Partial<Item> | null> {
+  if (isDemo()) {
+    lastFailure = 'unknown'
+    return demoEnrich(text)
+  }
   const raw = await groqChat(TEXT_MODEL, [
     { role: 'system', content: ENRICH_SYSTEM },
     { role: 'user', content: text },
@@ -191,6 +198,10 @@ export async function enrichFromText(text: string): Promise<Partial<Item> | null
 }
 
 export async function enrichFromPhoto(imageUrls: string | string[]): Promise<Partial<Item> | null> {
+  if (isDemo()) {
+    lastFailure = 'demo'
+    return null
+  }
   const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls]
   const raw = await groqChat(VISION_MODEL, [
     {
@@ -212,6 +223,7 @@ export async function generateSuggestion(
   weather: WeatherSnapshot,
   occasion: Occasion | 'all'
 ): Promise<{ outfitId: string; reasoning: string } | null> {
+  if (isDemo()) return demoSuggestion(candidates, weather)
   const outfitLines = candidates
     .map((o) => `ID: ${o.id} | Name: ${o.name} | Items: ${(o.items ?? []).map((i) => i.name).join(', ')}`)
     .join('\n')
@@ -240,6 +252,7 @@ export async function analyzeCompatibility(
   candidate: Partial<Item>,
   userItems: Item[]
 ): Promise<AdvisorAnalysis | null> {
+  if (isDemo()) return demoAnalyze(candidate, userItems.slice(0, ADVISOR_POOL))
   // The screen says "N of your M items", so the model must see the same M it is counted against.
   const pool = userItems.slice(0, ADVISOR_POOL)
   const itemLines = pool
@@ -331,6 +344,7 @@ export async function composeOutfit(
   weather: WeatherSnapshot
 ): Promise<{ itemIds: string[]; name: string; reasoning: string } | null> {
   // Wash state is a hard rule, so enforce it here instead of asking the model to.
+  if (isDemo()) return demoCompose(items, occasions, weather)
   const wearable = items.filter((i) => i.wash_state !== 'needs_wash')
   if (wearable.length < 2) return null
 

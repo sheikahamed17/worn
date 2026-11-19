@@ -8,6 +8,8 @@ A wardrobe manager that runs as an app on your phone. You catalogue your clothes
 
 **Live:** https://worn.sdsheikahamed.workers.dev. It's a single-user app behind Cloudflare Access, where you sign in with a one-time code sent by email. To install it on a phone, open that URL and use *Add to Home Screen*.
 
+**Demo:** https://worn-demo.sdsheikahamed.workers.dev. A sample wardrobe anyone can open without signing in. The AI answers are simulated, photos are off, and it resets every 4 hours. See [Demo](#demo).
+
 ## Screenshots
 
 | Home | Wardrobe | Item |
@@ -118,6 +120,23 @@ npx wrangler d1 migrations apply worn --remote  # only when migrations/ changed
 - **A new home-screen icon needs a reinstall.** Phones keep the icon from when the app was added; remove it and add it again.
 - **First-time setup** (creating D1 and R2, the secrets, Cloudflare Access) is in `.claude/COMMANDS.md`.
 
+## Demo
+
+The demo is the same code deployed a second time as `worn-demo`, with its own D1 database and R2 bucket (`env.demo` in `wrangler.jsonc`). `DEMO_MODE=true` changes four things, all in `worker/demo.ts` and `src/lib/demo*.ts`:
+
+- **No sign-in.** Every visitor is the one shared demo user, so it doesn't sit behind Cloudflare Access.
+- **No paid or keyed calls.** The Worker refuses `/api/groq`, `/api/scrape` and photo uploads. The app works the AI's answers out from simple rules instead (`src/lib/demoAI.ts`), and reads a pasted link's words rather than the page.
+- **Sample data.** The first visit seeds 16 pieces, 6 outfits, a wear history and a wishlist. The pieces are drawings in `public/demo/` (`node scripts/demo-art.mjs`), not shop photos.
+- **Resets.** A cron on the demo Worker wipes and reseeds every 4 hours.
+
+```bash
+npm run dev:demo                                            # the demo locally; needs no .dev.vars
+npm run deploy:demo                                         # build with CLOUDFLARE_ENV=demo → wrangler deploy
+npx wrangler d1 migrations apply worn-demo --remote --env demo   # when migrations/ changed
+```
+
+The first `deploy:demo` creates the `worn-demo` database and `worn-demo-images` bucket. Then apply the migrations as above. Don't put the demo behind Access and don't give it any secrets: it needs none.
+
 ## Troubleshooting
 
 Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/MISTAKES.md`.
@@ -126,6 +145,7 @@ Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/
 |---|---|---|
 | Splash says *"Couldn't reach Worn"* right after signing in | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` or `ALLOWED_EMAILS` is missing or wrong. The Worker fails closed. | Set the three secrets again |
 | Splash says *"This account doesn't have access"* | Signed in with an email that isn't in `ALLOWED_EMAILS` | Sign out, or add the email to the secret |
+| The installed app shows no icon | Access answers `/manifest.webmanifest` and `/icons/*` with its login page. The phone fetches them without your session, and Android builds the icon on Google's servers. | Add an Access *Bypass* for those paths (`.claude/COMMANDS.md` → PWA) and reinstall the app |
 | No sign-in code arrives | The Access policy doesn't match the email, so Access silently sends nothing. A common cause is an *Email domain* selector holding a full address. | Policy → Include → *Emails* |
 | App reloads and asks for the code every few minutes | The Access application session or the global session is too short | Set both to 24h in Zero Trust (MISTAKES #11) |
 | Adding an item: *"Groq refused the Worker's API key"* | `GROQ_API_KEY` was revoked or rotated | `npx wrangler secret put GROQ_API_KEY` |

@@ -28,6 +28,37 @@
 	],
 	"observability": {
 		"enabled": true
+	},
+	// The public demo: `npm run deploy:demo` builds with CLOUDFLARE_ENV=demo and ships this.
+	// Bindings are never inherited from the top level, so the demo can only ever reach
+	// its own database and bucket, never production's. See worker/demo.ts.
+	"env": {
+		"demo": {
+			"name": "worn-demo",
+			"vars": {
+				"DEMO_MODE": "true"
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "worn-demo",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "IMAGES",
+					"bucket_name": "worn-demo-images"
+				}
+			],
+			// Puts the sample wardrobe back every 4 hours (DEMO_RESET_HOURS in worker/demo.ts).
+			"triggers": {
+				"crons": ["0 */4 * * *"]
+			},
+			"observability": {
+				"enabled": true
+			}
+		}
 	}
 	// Secrets, set once with `npx wrangler secret put <NAME>`:
 	//   ACCESS_TEAM_DOMAIN  (required - https://<team>.cloudflareaccess.com)

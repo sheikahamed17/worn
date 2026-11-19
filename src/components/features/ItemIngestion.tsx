@@ -6,6 +6,7 @@ import { useCreateItem } from '@/hooks/useItems'
 import { cn, compressImage, fileToDataUrl } from '@/lib/utils'
 import { uploadImage } from '@/lib/data/images'
 import { useAppStore } from '@/store/useAppStore'
+import { DEMO_NO_PHOTOS, isDemo } from '@/lib/demo'
 import ItemPhoto from '@/components/ui/ItemPhoto'
 import { CameraIcon } from '@/components/ui/icons'
 import type { Item, Category } from '@/types'
@@ -73,6 +74,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
   }
 
   async function handlePhotoUpload(files: File[]) {
+    if (isDemo()) { toast.error(DEMO_NO_PHOTOS); return }
     setIsAnalyzing(true)
     try {
       const compressed = await Promise.all(files.map((file) => compressImage(file)))
@@ -97,6 +99,7 @@ export default function ItemIngestion({ onSuccess }: Props) {
   }
 
   async function handlePickImage(file: File) {
+    if (isDemo()) { toast.error(DEMO_NO_PHOTOS); return }
     setUploadingImg(true)
     try {
       const imageUrl = await uploadImage(await compressImage(file))

@@ -15,12 +15,14 @@ import Advisor from '@/screens/Advisor'
 import Wishlist from '@/screens/Wishlist'
 import WardrobeHealth from '@/screens/WardrobeHealth'
 import Splash from '@/screens/Splash'
+import DemoBanner from '@/components/ui/DemoBanner'
 
 function AuthenticatedApp() {
   return (
     <div className="min-h-screen bg-paper">
       <BottomNav />
       <div className="lg:ml-[240px]">
+        <DemoBanner />
         <div className="min-h-screen">
           <AnimatePresence mode="wait">
             <Routes>

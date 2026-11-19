@@ -8,6 +8,8 @@ export type WishlistStatus = 'considering' | 'bought' | 'skipped'
 export interface AppUser {
   id: string
   email: string
+  /** True on the public demo: one shared sample wardrobe, no sign-in, simulated AI. */
+  demo?: boolean
 }
 
 export interface Item {

@@ -1,5 +1,7 @@
 import { scrapeUrl } from './scraper'
 import { enrichFromText } from './groq'
+import { isDemo } from './demo'
+import { nameFromLink } from './demoAI'
 import type { Item } from '@/types'
 
 /**
@@ -18,6 +20,11 @@ export type LinkRead =
  * fails the same way in each; they differ only in what they suggest next.
  */
 export async function readItemFromLink(url: string): Promise<LinkRead> {
+  // The demo reads nothing off the web: it guesses the item from the words in the link.
+  if (isDemo()) {
+    const item = await enrichFromText(nameFromLink(url))
+    return item ? { ok: true, item: { ...item, source_url: url } } : { ok: false, reason: 'unreadable' }
+  }
   const { text, imageUrl, blocked } = await scrapeUrl(url)
   if (!text) return { ok: false, reason: blocked ? 'blocked' : 'unreadable' }
 

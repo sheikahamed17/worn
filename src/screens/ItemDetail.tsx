@@ -12,6 +12,7 @@ import Stitch from '@/components/ui/Stitch'
 import { CameraIcon, TubIcon } from '@/components/ui/icons'
 import { cn, daysAgo, compressImage } from '@/lib/utils'
 import { uploadImage } from '@/lib/data/images'
+import { DEMO_NO_PHOTOS, isDemo } from '@/lib/demo'
 import toast from 'react-hot-toast'
 import type { WashState, Category } from '@/types'
 
@@ -51,6 +52,7 @@ export default function ItemDetail() {
 
   async function handleImagePick(file: File) {
     if (!id) return
+    if (isDemo()) { toast.error(DEMO_NO_PHOTOS); return }
     setUploadingImg(true)
     try {
       const imageUrl = await uploadImage(await compressImage(file))

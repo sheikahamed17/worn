@@ -9,6 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
+    "dev:demo": "vite --mode demo",
+    "build:demo": "tsc -b && vite build --mode demo",
+    "deploy:demo": "npm run build:demo && wrangler deploy",
     "check:models": "node --env-file-if-exists=.dev.vars --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/check-models.mjs"
   },
   "dependencies": {
