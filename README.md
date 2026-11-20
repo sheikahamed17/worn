@@ -126,7 +126,7 @@ The demo is the same code deployed a second time as `worn-demo`, with its own D1
 
 - **No sign-in.** Every visitor is the one shared demo user, so it doesn't sit behind Cloudflare Access.
 - **No paid or keyed calls.** The Worker refuses `/api/groq`, `/api/scrape` and photo uploads. The app works the AI's answers out from simple rules instead (`src/lib/demoAI.ts`), and reads a pasted link's words rather than the page.
-- **Sample data.** The first visit seeds 16 pieces, 6 outfits, a wear history and a wishlist. The pieces are drawings in `public/demo/` (`node scripts/demo-art.mjs`), not shop photos.
+- **Sample data.** The first visit seeds 14 pieces, 6 outfits, a wear history and a wishlist. The photos are free Unsplash ones in `public/demo/` (sources in `public/demo/CREDITS.md`), not shop photos. After changing the sample data, bump `SEED_VERSION` in `worker/demo.ts` so the live demo replaces the old data on the next visit.
 - **Resets.** The first visit after 4 hours wipes and reseeds it. There's no cron, because the free plan's five are in use.
 
 ```bash
