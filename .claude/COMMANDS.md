@@ -101,7 +101,7 @@ npm run deploy:demo                                            # build --mode de
 npx wrangler d1 migrations apply worn-demo --remote --env demo # after the first deploy, and when migrations/ change
 ```
 `--mode demo` makes the Cloudflare plugin use `env.demo` in `wrangler.jsonc`: Worker `worn-demo`,
-its own D1 and R2, `DEMO_MODE=true`, a 4-hourly reset cron. Bindings are never inherited from
+its own D1 and R2, `DEMO_MODE=true`. It resets itself on the first visit after 4 hours (no cron). Bindings are never inherited from
 the top level, so the demo cannot reach production's database. It needs no secrets and no Access.
 
 ## PWA

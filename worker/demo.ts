@@ -2,10 +2,14 @@
  * The public demo (worn-demo, see wrangler.jsonc env.demo).
  *
  * DEMO_MODE makes a deployment a shared sandbox: there is no sign-in, every visitor is
- * the same demo user and sees the same sample wardrobe, and a cron wipes and reseeds it
+ * the same demo user and sees the same sample wardrobe, and it is wiped and reseeded
  * every few hours. It is off everywhere except the demo's own config, so production
- * never sees any of this. The wipe also checks DEMO_MODE itself, so a demo cron
- * pointed at the wrong database still cannot touch anyone's data.
+ * never sees any of this. The wipe also checks DEMO_MODE itself, so demo code pointed
+ * at the wrong database still cannot touch anyone's data.
+ *
+ * The reset happens on a visit, not on a cron: the free plan allows five crons per
+ * account and they are taken. When the app asks /api/me and the last reset is older
+ * than DEMO_RESET_HOURS, the sample wardrobe goes back first.
  *
  * In the demo the Worker never calls Groq or Jina and never stores photos: the AI
  * answers are worked out in the browser (src/lib/demoAI.ts), so the demo costs nothing
@@ -20,6 +24,14 @@ export function isDemo(env: { DEMO_MODE?: string }): boolean {
 }
 
 const TABLES = ['wear_logs', 'outfits', 'items', 'wishlist'] as const
+
+/**
+ * When the demo was last reset: one wishlist row owned by a user id no visitor can be,
+ * so no route can read or change it (every query filters on the demo user). Using an
+ * existing table keeps the demo off the migrations production shares.
+ */
+const MARKER_USER = 'demo-reset-marker'
+const MARKER_ID = 'demo-reset-marker'
 
 const day = 86_400_000
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * day - hours * 3_600_000).toISOString()
@@ -148,19 +160,23 @@ function seedStatements(db: D1Database): D1PreparedStatement[] {
   return out
 }
 
-/** Seeds the demo wardrobe the first time anyone opens an empty demo. */
-export async function seedIfEmpty(env: { DEMO_MODE?: string; DB: D1Database }): Promise<void> {
+/**
+ * Puts the sample wardrobe back if it has never been seeded or was last reset more than
+ * DEMO_RESET_HOURS ago. Two visitors arriving together may both reset; that is harmless.
+ */
+export async function resetIfStale(env: { DEMO_MODE?: string; DB: D1Database }): Promise<void> {
   if (!isDemo(env)) return
-  const row = await env.DB.prepare('SELECT 1 AS n FROM items WHERE user_id = ? LIMIT 1').bind(DEMO_USER).first()
-  if (row) return
-  // INSERT OR IGNORE with fixed ids: two visitors seeding at once cannot double it.
-  await env.DB.batch(seedStatements(env.DB))
-}
+  const marker = await env.DB
+    .prepare('SELECT created_at FROM wishlist WHERE id = ? AND user_id = ?')
+    .bind(MARKER_ID, MARKER_USER)
+    .first<{ created_at: string }>()
+  const age = marker ? Date.now() - Date.parse(marker.created_at) : Infinity
+  if (age < DEMO_RESET_HOURS * 3_600_000) return
 
-/** Wipes everything the demo user made and puts the sample wardrobe back. */
-export async function resetDemo(env: { DEMO_MODE?: string; DB: D1Database }): Promise<void> {
-  if (!isDemo(env)) return
   const wipe = TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(DEMO_USER))
+  const mark = env.DB
+    .prepare('INSERT OR REPLACE INTO wishlist (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(MARKER_ID, MARKER_USER, 'Last demo reset', new Date().toISOString(), new Date().toISOString())
   // One batch is one transaction: nobody sees the wardrobe half-gone.
-  await env.DB.batch([...wipe, ...seedStatements(env.DB)])
+  await env.DB.batch([...wipe, ...seedStatements(env.DB), mark])
 }

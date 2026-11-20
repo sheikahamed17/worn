@@ -4,7 +4,7 @@ import { proxyGroq } from './groq'
 import { jsonError, notFound } from './http'
 import { getImage, putImage } from './images'
 import { proxyScrape } from './scrape'
-import { DEMO_USER, isDemo, resetDemo, seedIfEmpty } from './demo'
+import { DEMO_USER, isDemo, resetIfStale } from './demo'
 
 interface Env extends AccessEnv {
   DB: D1Database
@@ -26,7 +26,7 @@ async function route(request: Request, env: Env, userId: string, parts: string[]
 
   switch (resource) {
     case 'me':
-      if (demo) await seedIfEmpty(env)
+      if (demo) await resetIfStale(env)
       return Response.json({ id: userId, email: userId, demo })
     case 'groq':
       if (demo) return offInDemo()
@@ -87,8 +87,4 @@ export default {
     }
   },
 
-  // Only the demo has a cron (wrangler.jsonc env.demo): it puts the sample wardrobe back.
-  async scheduled(_event, env) {
-    await resetDemo(env)
-  },
 } satisfies ExportedHandler<Env>

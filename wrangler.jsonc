@@ -42,7 +42,8 @@
 				{
 					"binding": "DB",
 					"database_name": "worn-demo",
-					"migrations_dir": "migrations"
+					"migrations_dir": "migrations",
+					"database_id": "30f68bd0-bcca-4db1-80e6-8b2f9d0d9d4e"
 				}
 			],
 			"r2_buckets": [
@@ -51,9 +52,10 @@
 					"bucket_name": "worn-demo-images"
 				}
 			],
-			// Puts the sample wardrobe back every 4 hours (DEMO_RESET_HOURS in worker/demo.ts).
+			// No cron: the free plan's five are taken. The demo resets itself on a visit
+			// once the data is older than DEMO_RESET_HOURS (worker/demo.ts).
 			"triggers": {
-				"crons": ["0 */4 * * *"]
+				"crons": []
 			},
 			"observability": {
 				"enabled": true
