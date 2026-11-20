@@ -10,6 +10,27 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+## [2.1.1] — 2026-11-20
+
+Takes the unfinished Studio off the live app, and adds the architecture and app-flow
+diagram to the README. No schema changes.
+
+### Added
+- **"How it works" in the README**: `docs/worn-app-flow.png` maps every screen from sign-in
+  to the five tabs, where the AI steps in and which table each change is saved to, with the
+  architecture underneath (app → Worker `/api` → D1, R2, Groq, Jina; Open-Meteo direct).
+
+### Removed
+- **The Studio 3D try-on preview is off the live app.** It was deployed for testing but
+  never part of a release: the avatar looked unrealistic, shoes didn't show, and doing it
+  properly needs paid services. Its `/studio` screens and links are gone, and its
+  `avatars` table was never created in production, so nothing is left behind.
+
+### Fixed
+- **Colour swatches for "slate blue" and "dark grey".** An item with no photo described as
+  slate blue showed charcoal, and dark grey showed light grey; they now show blue and
+  charcoal.
+
 ## [2.1.0] — 2026-11-20
 
 A **public demo** anyone can open without signing in, at
@@ -128,7 +149,8 @@ daily suggestion for the occasion and the weather, the purchase Advisor, and the
 and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
 and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/sheikahamed17/worn/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sheikahamed17/worn/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/sheikahamed17/worn/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/sheikahamed17/worn/compare/v1.0.0...v1.1.0

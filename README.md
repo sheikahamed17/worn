@@ -20,6 +20,12 @@ A wardrobe manager that runs as an app on your phone. You catalogue your clothes
 | **Add item** | **Should I buy this?** | |
 | <img src="docs/screenshots/add.png" width="240" alt="Add item from a link, photo or by hand"> | <img src="docs/screenshots/advisor.png" width="240" alt="Pre-purchase advisor"> | |
 
+## How it works
+
+![How Worn moves: from sign-in to the five tabs, what each screen does, where the AI steps in, and where the data is saved](docs/worn-app-flow.png)
+
+From sign-in to the five tabs: what each screen lets you do, where the AI steps in, and where every change is saved. The panel at the bottom is the architecture: the app talks only to the Worker's `/api`, which checks the Access sign-in, scopes every query to your user, and is the only thing that reaches D1, R2, Groq and Jina. Weather comes straight from Open-Meteo.
+
 ## Design
 
 Worn looks like a garment's care label joined to a lookbook page: a white page, black print, ruled rows, square corners, one red, and a large serif for names. The photographs carry the colour. The full system is in [`DESIGN.md`](DESIGN.md), and who it's for is in [`PRODUCT.md`](PRODUCT.md).

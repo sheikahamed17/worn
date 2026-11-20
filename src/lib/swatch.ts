@@ -8,6 +8,9 @@
  */
 const SWATCHES: Array<{ words: string[]; className: string }> = [
   { words: ['off-white', 'off white', 'ivory', 'ecru'], className: 'bg-swatch-cream text-ink' },
+  // Before "slate" and "grey" claim them: a slate blue is blue, a dark grey is charcoal.
+  { words: ['slate blue', 'steel blue', 'dusty blue'], className: 'bg-swatch-blue text-paper' },
+  { words: ['dark grey', 'dark gray', 'anthracite'], className: 'bg-swatch-charcoal text-paper' },
   { words: ['charcoal', 'graphite', 'slate'], className: 'bg-swatch-charcoal text-paper' },
   { words: ['navy', 'midnight'], className: 'bg-swatch-navy text-paper' },
   { words: ['light blue', 'sky', 'powder', 'baby blue'], className: 'bg-swatch-sky text-ink' },
