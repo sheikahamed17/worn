@@ -1,0 +1,135 @@
+# Changelog
+
+All notable changes to Worn are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Each release is also published with notes on
+[GitHub Releases](https://github.com/sheikahamed17/worn/releases). How to cut one is in
+`.claude/COMMANDS.md` → Releasing.
+
+## [Unreleased]
+
+## [2.1.0] — 2026-11-20
+
+A **public demo** anyone can open without signing in, at
+[worn-demo.sdsheikahamed.workers.dev](https://worn-demo.sdsheikahamed.workers.dev), plus
+screenshots in the README and a fix for the home-screen icon. No schema changes.
+
+### Added
+- **Public demo.** The same app deployed a second time as `worn-demo` (`env.demo` in
+  `wrangler.jsonc`), with its own D1 database and R2 bucket, so it can never reach
+  production's data. `DEMO_MODE` turns off sign-in (every visitor is one shared demo
+  user), refuses the Groq, Jina and photo-upload routes so strangers can't spend the keys
+  or fill the bucket, and answers the AI questions from simple rules in
+  `src/lib/demoAI.ts` instead: the daily pick, *Suggest an outfit*, the Advisor's verdict,
+  and reading a pasted link from the words in its URL. A banner says it's a demo.
+  `npm run dev:demo` runs it locally with no secrets; `npm run deploy:demo` ships it.
+  ([249195e](https://github.com/sheikahamed17/worn/commit/249195e))
+- **A sample wardrobe with real photos.** 14 pieces, 6 outfits, a wear history and two
+  wishlist entries, pictured with free Unsplash photos chosen without brand logos or faces
+  (`public/demo/CREDITS.md`). ([7266c02](https://github.com/sheikahamed17/worn/commit/7266c02))
+- **The demo resets itself.** The first visit after 4 hours puts the sample wardrobe back.
+  It runs on a visit rather than a cron, because the free plan's five cron triggers are
+  already in use. Bumping `SEED_VERSION` in `worker/demo.ts` makes the live demo pick up a
+  changed sample wardrobe on the next visit.
+  ([91ac9aa](https://github.com/sheikahamed17/worn/commit/91ac9aa))
+- **Screenshots in the README**: Home, Wardrobe, Item, Outfits, Outfit, Wardrobe health,
+  Add item and the Advisor. ([5201539](https://github.com/sheikahamed17/worn/commit/5201539),
+  [213b4cf](https://github.com/sheikahamed17/worn/commit/213b4cf))
+
+### Fixed
+- **The installed app had no icon.** Cloudflare Access answered the manifest and icon
+  requests with its login page: browsers fetch the manifest without cookies, and Android
+  builds the home-screen icon on Google's servers, which have no session. The manifest link
+  now asks for credentials, and a separate Access application with a *Bypass* policy lets
+  `/icons/*` and `/manifest.webmanifest` through (steps in `.claude/COMMANDS.md` → PWA).
+  Remove and re-add the app on your phone to pick up the icon.
+
+## [2.0.0] — 2026-11-15
+
+Worn moves off Supabase and Vercel onto **Cloudflare**: one Worker serves the app and the
+API, data lives in D1, photos in private R2, and Cloudflare Access handles sign-in. The
+interface is rebuilt as the **Label Lookbook**, and the Worn logo arrives.
+
+This is a major version because hosting, sign-in and the database all changed: an
+existing install has to be set up again on Cloudflare (`.claude/COMMANDS.md` → Deploy), and
+the old `worn-closet.vercel.app` address is retired.
+
+### Changed
+- **Runs on Cloudflare Workers, D1, R2 and Access.** The Supabase free project paused and
+  took sign-in with it. The Worker serves the SPA and `/api/*`; every query filters on the
+  verified user because D1 has no row-level security; photos are private R2 objects served
+  only to their owner. Access sits in front of the whole site, and the Worker also checks
+  its signed token and an `ALLOWED_EMAILS` list, failing closed if either is missing.
+  Groq and Jina are proxied, so the Groq key no longer ships in the browser.
+  ([d093e9f](https://github.com/sheikahamed17/worn/commit/d093e9f))
+- **The Label Lookbook.** The near-black and gold look is replaced by a garment care label
+  joined to a lookbook page: white page, black print, ruled rows, square corners, one
+  stitched red band, and the laundry-tub symbol for wash state. An item with no photo
+  shows as a swatch of its own colour. ([ce25ef1](https://github.com/sheikahamed17/worn/commit/ce25ef1),
+  [c4f48ec](https://github.com/sheikahamed17/worn/commit/c4f48ec))
+- **One link reader with honest errors.** Add item and the Advisor read product links the
+  same way, and say whether the shop blocked it, the page was unreadable, or the AI failed
+  (with Groq's real reason). ([710c4ee](https://github.com/sheikahamed17/worn/commit/710c4ee))
+- Add item ends in one editable form for all three modes; save buttons say what's missing
+  instead of failing on tap; Home shows the outfit you logged today instead of suggesting
+  another; the Advisor defines its 0–100 scores and enforces them in code.
+
+### Added
+- **The Worn logo**: the care label with a stitched band, the name in Bodoni Moda, and the
+  three wash-state tubs; used for the README, favicon and home-screen icon.
+  ([a500227](https://github.com/sheikahamed17/worn/commit/a500227))
+- **Delete an outfit**, with the confirmation inside the sheet instead of a browser
+  dialog. Past wears are kept. ([bfba01f](https://github.com/sheikahamed17/worn/commit/bfba01f))
+- `PRODUCT.md` and `DESIGN.md` record who Worn is for and the full design system.
+
+### Fixed
+- **A lapsed sign-in sent you back to Home.** Re-signing in now returns you to the page you
+  were on, and can't be used as an open redirect.
+  ([a7c6f12](https://github.com/sheikahamed17/worn/commit/a7c6f12))
+- **Amazon link import** failed with 429 and 422 errors and arrived without a photo. Pages
+  are also trimmed to the product details before Jina reads them, cutting a ~60k-token page
+  to ~5k. ([feb506f](https://github.com/sheikahamed17/worn/commit/feb506f))
+
+### Security
+- High-severity dev-dependency advisories cleared, and wrangler, the Vite plugin and Vite
+  updated; production dependencies report 0 known vulnerabilities.
+
+## [1.1.0] — 2026-09-25
+
+Finishes Phase 5 and adds the **Wardrobe health** dashboard.
+
+### Added
+- **Wishlist** (`/wishlist`, from the Advisor): what you're considering, with the verdict
+  and pair count, then what you bought or skipped. *I bought it* adds the item to your
+  wardrobe. ([3deb8a4](https://github.com/sheikahamed17/worn/commit/3deb8a4))
+- **Rate what you wore.** The next time you open the app, 4 to 48 hours after logging an
+  outfit, Home asks for a star rating, which fills the rating on the outfit's page.
+- **Wardrobe health** (`/health`, from the Wardrobe header): what needs washing, what you
+  never wear, what you wear too often, and gaps such as no footwear for an occasion you
+  dress for. ([a309c88](https://github.com/sheikahamed17/worn/commit/a309c88))
+- **`npm run check:models`** asks Groq whether each model id in `src/lib/models.json` is
+  still live. ([371fac6](https://github.com/sheikahamed17/worn/commit/371fac6))
+
+### Fixed
+- **Photo upload stopped working** when Groq retired the vision model.
+  ([ebe029e](https://github.com/sheikahamed17/worn/commit/ebe029e))
+- **Photo analysis failed on rate limits** without saying why; it now waits as long as Groq
+  asks and names the reason when it gives up. A photo-specific prompt cuts its tokens.
+  ([2cd5d42](https://github.com/sheikahamed17/worn/commit/2cd5d42),
+  [e16aa61](https://github.com/sheikahamed17/worn/commit/e16aa61))
+
+## [1.0.0] — 2026-08-29
+
+First tagged release, then live at `worn-closet.vercel.app`: add items from a link or a
+photo with AI filling in the details, build outfits by hand or with *Generate for me*, a
+daily suggestion for the occasion and the weather, the purchase Advisor, and the wear log
+and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
+and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
+
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/sheikahamed17/worn/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/sheikahamed17/worn/compare/v1.1.0...v2.0.0
+[1.1.0]: https://github.com/sheikahamed17/worn/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/sheikahamed17/worn/releases/tag/v1.0.0

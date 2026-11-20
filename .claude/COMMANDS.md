@@ -57,6 +57,18 @@ Until all three are set the Worker refuses every /api call — it fails closed.
 On a Worker that is already live, set `ALLOWED_EMAILS` before deploying code that
 requires it, or the app answers 500 in between.
 
+## Releasing
+Versions follow semver: **major** when an existing install has to be set up again (hosting,
+sign-in, a breaking migration), **minor** for new features, **patch** for fixes only.
+1. Move the `## [Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z] — YYYY-MM-DD`,
+   with a short summary, and update the compare links at the bottom.
+2. `npm version X.Y.Z --no-git-tag-version` (sets package.json and the lockfile).
+3. `npm run build && npm run lint`, then commit as `Release vX.Y.Z` and push master.
+4. `git tag -a vX.Y.Z -m "Worn vX.Y.Z" && git push origin vX.Y.Z`
+5. `gh release create vX.Y.Z --title "Worn vX.Y.Z — <headline>" --notes-file <that version's changelog section>`
+6. Deploy: `npm run deploy` (and `npm run deploy:demo` when the demo should follow).
+Add to `## [Unreleased]` as you go, not at release time.
+
 ## Package Install
 ```bash
 npm install
