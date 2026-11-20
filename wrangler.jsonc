@@ -1,3 +1,11 @@
+// TEMPLATE config - intentionally has NO resource ids.
+//
+// This is what the "Deploy to Cloudflare" button and a self-hosted `npm run deploy` read.
+// Leaving the D1 database_id out lets Cloudflare create a fresh database and bucket in
+// each person's own account on the first deploy, and write the new id back here.
+//
+// The upstream instance deploys with wrangler.prod.jsonc instead (`npm run deploy:prod`),
+// which carries its real ids. See SELF-HOSTING.md.
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "worn",
@@ -10,14 +18,12 @@
 			"/api/*"
 		]
 	},
-	// No IDs: the first `wrangler deploy` creates the database and bucket and writes
-	// their IDs back into this file. Commit that change.
+	// No database_id: the first deploy creates one and writes it here. Commit that change.
 	"d1_databases": [
 		{
 			"binding": "DB",
 			"database_name": "worn",
-			"migrations_dir": "migrations",
-			"database_id": "8a5a8247-6ab6-4d0b-9b33-53e931e37560"
+			"migrations_dir": "migrations"
 		}
 	],
 	"r2_buckets": [
@@ -42,8 +48,7 @@
 				{
 					"binding": "DB",
 					"database_name": "worn-demo",
-					"migrations_dir": "migrations",
-					"database_id": "30f68bd0-bcca-4db1-80e6-8b2f9d0d9d4e"
+					"migrations_dir": "migrations"
 				}
 			],
 			"r2_buckets": [
@@ -62,7 +67,8 @@
 			}
 		}
 	}
-	// Secrets, set once with `npx wrangler secret put <NAME>`:
+	// Secrets (the Deploy button asks for them; listed in .dev.vars.example). Otherwise set
+	// each once with `npx wrangler secret put <NAME>`:
 	//   ACCESS_TEAM_DOMAIN  (required - https://<team>.cloudflareaccess.com)
 	//   ACCESS_AUD          (required - the Access application's AUD tag)
 	//   ALLOWED_EMAILS      (required - comma-separated emails that may use Worn)

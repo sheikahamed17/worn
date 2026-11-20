@@ -1,12 +1,34 @@
-# Worker settings for `npm run dev` / `npm run preview`. Copy to .dev.vars (gitignored).
-# In production, set each secret with: npx wrangler secret put <NAME>
+# Worn: the Worker's runtime secrets.
+#
+# The "Deploy to Cloudflare" button reads this file and asks for each value during setup,
+# then stores them as encrypted Worker secrets (the descriptions it shows are in
+# package.json -> cloudflare.bindings). For a manual deploy, set each one on the Worker
+# with `npx wrangler secret put <NAME>`.
+#
+# For `npm run dev`, copy this file to .dev.vars (git-ignored). Locally only GROQ_API_KEY
+# and DEV_USER_EMAIL matter; leave the Access lines empty so localhost uses DEV_USER_EMAIL.
 
-# Local only: who you are on localhost, where Cloudflare Access is not in front.
-# Never set this in production - production uses ACCESS_TEAM_DOMAIN + ACCESS_AUD.
-DEV_USER_EMAIL=you@example.com
+# --- AI (required) ---
+# Free key from https://console.groq.com
+GROQ_API_KEY=
 
-GROQ_API_KEY=gsk_...
+# --- Link import (needed in production) ---
+# Free key from https://jina.ai/reader. Keyless Jina limits by IP, and Workers share
+# Cloudflare's IPs, so link import gets 429s without one.
+JINA_API_KEY=
 
-# Optional locally (your own IP has Jina's keyless allowance to itself). Needed in
-# production: keyless Jina limits by IP, and Workers share Cloudflare's IPs.
-# JINA_API_KEY=jina_...
+# --- Who may use it (required) ---
+# Your email; comma-separate to add more. A second lock behind the Access policy.
+ALLOWED_EMAILS=
+
+# --- Cloudflare Access (required; "pending" is fine on the first deploy) ---
+# The Access application doesn't exist until the Worker does, so a one-click deploy
+# can't know these yet: enter `pending`, and Worn shows the setup steps on first open.
+# Team domain: https://<team>.cloudflareaccess.com (Zero Trust -> Settings)
+ACCESS_TEAM_DOMAIN=
+# The Access application's AUD tag (Zero Trust -> Access -> Applications -> the app)
+ACCESS_AUD=
+
+# --- Local development only: never set in production ---
+# Who you are on localhost, where Access isn't in front. Ignored on any other host.
+# DEV_USER_EMAIL=you@example.com

@@ -1,4 +1,5 @@
 import { signOut, type AuthStatus } from '@/hooks/useAuth'
+import SetupSteps from '@/components/features/SetupSteps'
 
 interface Props {
   status: AuthStatus
@@ -25,6 +26,8 @@ export default function Splash({ status }: Props) {
       <div className="w-full max-w-sm mx-auto">
         <h1 className="font-display font-bold text-[72px] leading-none tracking-[-0.02em]">Worn</h1>
         <p className="text-[18px] text-ink2 mt-3">Your wardrobe, remembered.</p>
+
+        {status === 'setup' && <SetupSteps />}
 
         {problem && (
           <div className="mt-10 pt-5 border-t-2 border-ink">

@@ -77,7 +77,7 @@ export default {
 
     // The demo has no sign-in: every visitor is the one shared demo user.
     const who = isDemo(env) ? { email: DEMO_USER } : await identify(request, env)
-    if (!('email' in who)) return jsonError(who.status, who.message)
+    if (!('email' in who)) return jsonError(who.status, who.message, who.code)
 
     try {
       return await route(request, env, who.email, parts)

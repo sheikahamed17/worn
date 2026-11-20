@@ -31,6 +31,7 @@
 
 ## Commands
 - See `.claude/COMMANDS.md`
+- Deploy this instance with `npm run deploy:prod` / `npm run deploy:prod-demo` (they read `wrangler.prod.jsonc`). `wrangler.jsonc` is the id-less template for the Deploy button and self-hosters; never add this instance's ids to it.
 
 ## Critical Rules
 - Mobile-first: 390px base. Never break mobile layout for desktop.

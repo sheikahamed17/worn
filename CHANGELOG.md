@@ -10,6 +10,33 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-11-20
+
+Worn is now a **public template** you can run yourself. A **Deploy to Cloudflare** button
+creates your own copy, its database and photo storage, and deploys it. A first-run screen then
+walks you through turning on sign-in. Nothing changes for an existing install.
+
+### Added
+- **Deploy to Cloudflare button** in the README and `SELF-HOSTING.md`. It copies the repo to
+  your GitHub, creates a fresh D1 database and R2 bucket in your Cloudflare account, asks for
+  the secrets listed in `.dev.vars.example` (with the help text in `package.json` →
+  `cloudflare.bindings`), applies the migrations and deploys. Every push to your copy then
+  redeploys it.
+- **Template repository.** *Use this template* gives you your own copy to deploy by hand;
+  `SELF-HOSTING.md` covers both paths, Cloudflare Access, the icon bypass and updating.
+- **First-run setup screen.** Until Cloudflare Access and `ALLOWED_EMAILS` are configured (or
+  while an Access value is still `pending`), Worn shows *Almost there* with the four steps to
+  finish, instead of "Couldn't reach Worn". It still lets nobody in.
+- **`npm run db:migrate`**, and `npm run deploy` now builds, applies pending migrations and
+  deploys in one go.
+
+### Changed
+- **Two Wrangler configs.** `wrangler.jsonc` is now the id-less template the button and
+  self-hosters use. The upstream instance's ids moved to `wrangler.prod.jsonc`, deployed with
+  `npm run deploy:prod` and `npm run deploy:prod-demo`.
+- Database commands address D1 by its binding, `DB`, so they work whatever a copy names its
+  database.
+
 ### Security
 - **`npm audit` reports 0 vulnerabilities.** typescript-eslint 8.73 moves its glob matching
   onto minimatch 11, clearing a moderate denial-of-service advisory
@@ -155,7 +182,8 @@ daily suggestion for the occasion and the weather, the purchase Advisor, and the
 and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
 and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/sheikahamed17/worn/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sheikahamed17/worn/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sheikahamed17/worn/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/sheikahamed17/worn/compare/v1.1.0...v2.0.0

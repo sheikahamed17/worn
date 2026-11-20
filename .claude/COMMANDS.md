@@ -23,39 +23,38 @@ npm run lint          # ESLint
 
 ## Database (D1)
 ```bash
-npx wrangler d1 migrations create worn {name}      # New file in migrations/
-npx wrangler d1 migrations apply worn --local      # Local DB used by dev/preview
-npx wrangler d1 migrations apply worn --remote     # Production — after the first deploy
-npx wrangler d1 execute worn --local --command "select count(*) from items"
+npx wrangler d1 migrations create DB {name}                        # New file in migrations/
+npx wrangler d1 migrations apply DB --local                        # Local DB used by dev/preview
+npx wrangler d1 migrations apply DB --remote -c wrangler.prod.jsonc # Production (deploy:prod does this)
+npx wrangler d1 execute DB --local --command "select count(*) from items"
 ```
+Address the database by its binding, `DB`, not its name: a self-hosted copy may name it
+differently, and the Deploy button docs ask for the binding.
 To wipe the local DB, delete `.wrangler/state` — not all of `.wrangler/`, which also
 holds the pointer `vite preview` needs (rebuild to restore it).
 
 ## Deploy
+**This instance (upstream) deploys with the `:prod` scripts**, which read `wrangler.prod.jsonc`
+(the real D1 ids). Each builds, applies pending migrations, then deploys:
 ```bash
-npm run deploy        # build (client + Worker) → wrangler deploy
+npm run deploy:prod        # worn      → worn.sdsheikahamed.workers.dev
+npm run deploy:prod-demo   # worn-demo → worn-demo.sdsheikahamed.workers.dev
 ```
+`wrangler.jsonc` is the **template** config, with no ids, for the Deploy to Cloudflare button
+and self-hosters; `npm run deploy` and `npm run deploy:demo` use it. Keep the two configs the
+same apart from the ids. Run in this account, the template config finds the existing `worn`
+database by name, so a stray `npm run deploy` lands on production rather than a blank copy;
+still, use `deploy:prod`.
 
-First deploy, once:
-```bash
-npx wrangler login
-npm run deploy                                  # creates the D1 database + R2 bucket, writes their IDs into wrangler.jsonc — commit that
-npx wrangler d1 migrations apply worn --remote
-npx wrangler secret put GROQ_API_KEY
-npx wrangler secret put JINA_API_KEY            # free key from jina.ai - link import gets 429s without it
-```
-Then protect it with Cloudflare Access: dashboard → Workers & Pages → worn →
-**Access** → Protect this Worker behind Access → All traffic → a policy allowing
-your email. Copy the application's AUD tag (Zero Trust → Access → Applications →
-the app → Additional settings) and your team domain (Zero Trust → Settings), then:
-```bash
-npx wrangler secret put ACCESS_TEAM_DOMAIN      # https://<team>.cloudflareaccess.com
-npx wrangler secret put ACCESS_AUD
-npx wrangler secret put ALLOWED_EMAILS          # your email; comma-separate to add more
-```
-Until all three are set the Worker refuses every /api call — it fails closed.
-On a Worker that is already live, set `ALLOWED_EMAILS` before deploying code that
-requires it, or the app answers 500 in between.
+`package.json` → `cloudflare.bindings` holds the text the Deploy button shows for each binding
+and secret; `.dev.vars.example` is the list of secrets it asks for (empty values; a commented
+line is not asked for). A new secret goes in both.
+
+Setting up a **new** instance (resources, secrets, Cloudflare Access, the icon bypass) is in
+`SELF-HOSTING.md`. Until `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ALLOWED_EMAILS` are set (or
+while either Access value is `pending`), `/api/me` answers 503 with code `setup` and the app
+shows the setup steps (`SetupSteps.tsx`); every other route stays closed. On a Worker that is
+already live, set `ALLOWED_EMAILS` before deploying code that requires it.
 
 ## Releasing
 Versions follow semver: **major** when an existing install has to be set up again (hosting,
@@ -66,7 +65,7 @@ sign-in, a breaking migration), **minor** for new features, **patch** for fixes 
 3. `npm run build && npm run lint`, then commit as `Release vX.Y.Z` and push master.
 4. `git tag -a vX.Y.Z -m "Worn vX.Y.Z" && git push origin vX.Y.Z`
 5. `gh release create vX.Y.Z --title "Worn vX.Y.Z — <headline>" --notes-file <that version's changelog section>`
-6. Deploy: `npm run deploy` (and `npm run deploy:demo` when the demo should follow).
+6. Deploy: `npm run deploy:prod` (and `npm run deploy:prod-demo` when the demo should follow).
 Add to `## [Unreleased]` as you go, not at release time.
 
 ## Package Install
@@ -109,11 +108,11 @@ eslint 9 can't call.
 ## Demo
 ```bash
 npm run dev:demo                                               # local demo at localhost:5173, no .dev.vars needed
-npx wrangler d1 migrations apply worn-demo --local --env demo  # once, for the local demo DB
-npm run deploy:demo                                            # build --mode demo (CLOUDFLARE_ENV=demo) → wrangler deploy
-npx wrangler d1 migrations apply worn-demo --remote --env demo # after the first deploy, and when migrations/ change
+npx wrangler d1 migrations apply DB --local --env demo         # once, for the local demo DB
+npm run deploy:prod-demo                                       # this repo's demo: build → migrate → deploy
 ```
-`--mode demo` makes the Cloudflare plugin use `env.demo` in `wrangler.jsonc`: Worker `worn-demo`,
+`--mode demo` / `--mode prod-demo` make the Cloudflare plugin use `env.demo` (in `wrangler.jsonc` /
+`wrangler.prod.jsonc`): Worker `worn-demo`,
 its own D1 and R2, `DEMO_MODE=true`. It resets itself on the first visit after 4 hours (no cron). Bindings are never inherited from
 the top level, so the demo cannot reach production's database. It needs no secrets and no Access.
 

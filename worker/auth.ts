@@ -11,7 +11,15 @@ export interface AccessEnv {
   DEV_USER_EMAIL?: string
 }
 
-export type Identity = { email: string } | { status: number; message: string }
+/**
+ * code 'setup' means this deploy is not configured yet (a fresh one-click deploy): the app
+ * shows the setup steps instead of an error. It still lets nobody in.
+ */
+export type Identity = { email: string } | { status: number; message: string; code?: 'setup' }
+
+/** What the one-click deploy is told to enter for ACCESS_AUD before Access exists. */
+const PLACEHOLDERS = new Set(['', 'pending', 'later', 'todo', 'changeme'])
+const unset = (value: string | undefined) => PLACEHOLDERS.has((value ?? '').trim().toLowerCase())
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
 
@@ -43,30 +51,30 @@ function cookie(request: Request, name: string): string | null {
  * domain like gmail.com) still cannot let a stranger spend the Groq key or fill R2.
  */
 export async function identify(request: Request, env: AccessEnv): Promise<Identity> {
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
+  if (unset(env.ACCESS_TEAM_DOMAIN) || unset(env.ACCESS_AUD)) {
     // `npm run dev` has no Access in front of it. Only localhost may use the stand-in
     // identity, so a deploy that is missing its Access config locks everyone out
     // instead of letting everyone in.
     if (LOCAL_HOSTS.has(new URL(request.url).hostname) && env.DEV_USER_EMAIL) {
       return { email: env.DEV_USER_EMAIL.trim().toLowerCase() }
     }
-    return { status: 500, message: 'Cloudflare Access is not configured: set ACCESS_TEAM_DOMAIN and ACCESS_AUD' }
+    return { status: 503, code: 'setup', message: 'Cloudflare Access is not configured: set ACCESS_TEAM_DOMAIN and ACCESS_AUD' }
   }
 
   // Fail closed here too: a forgotten allowlist locks everyone out, not everyone in.
   const allowed = allowList(env.ALLOWED_EMAILS)
-  if (!allowed.size) return { status: 500, message: 'ALLOWED_EMAILS is not set: list the emails that may use Worn' }
+  if (!allowed.size) return { status: 503, code: 'setup', message: 'ALLOWED_EMAILS is not set: list the emails that may use Worn' }
 
   // The header is the documented source. The cookie carries the same token and covers
   // any request where the header does not make it through.
   const token = request.headers.get('Cf-Access-Jwt-Assertion') ?? cookie(request, 'CF_Authorization')
   if (!token) return { status: 401, message: 'not signed in' }
 
-  const issuer = issuerOf(env.ACCESS_TEAM_DOMAIN)
+  const issuer = issuerOf(env.ACCESS_TEAM_DOMAIN ?? '')
   let email: string
   try {
     jwks ??= createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`))
-    const { payload } = await jwtVerify(token, jwks, { issuer, audience: env.ACCESS_AUD.trim() })
+    const { payload } = await jwtVerify(token, jwks, { issuer, audience: (env.ACCESS_AUD ?? '').trim() })
     if (typeof payload.email !== 'string') return { status: 401, message: 'token has no email' }
     email = payload.email.toLowerCase()
   } catch {

@@ -1,18 +1,52 @@
 {
   "name": "worn",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && npm run db:migrate && wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
     "dev:demo": "vite --mode demo",
     "build:demo": "tsc -b && vite build --mode demo",
-    "deploy:demo": "npm run build:demo && wrangler deploy",
+    "deploy:demo": "npm run build:demo && wrangler d1 migrations apply DB --remote --env demo && wrangler deploy",
+    "deploy:prod": "tsc -b && vite build --mode prod && wrangler d1 migrations apply DB --remote -c wrangler.prod.jsonc && wrangler deploy",
+    "deploy:prod-demo": "tsc -b && vite build --mode prod-demo && wrangler d1 migrations apply DB --remote -c wrangler.prod.jsonc --env demo && wrangler deploy",
     "check:models": "node --env-file-if-exists=.dev.vars --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/check-models.mjs"
+  },
+  "cloudflare": {
+    "label": "Worn",
+    "products": [
+      "Workers",
+      "D1",
+      "R2"
+    ],
+    "bindings": {
+      "DB": {
+        "description": "A fresh D1 database for your wardrobe: items, outfits, wear log and wishlist. Migrations run on every deploy."
+      },
+      "IMAGES": {
+        "description": "A fresh R2 bucket for your item photos. Private: only you can load them."
+      },
+      "GROQ_API_KEY": {
+        "description": "Free key from [console.groq.com](https://console.groq.com). Powers reading items from links and photos, the daily pick, outfit suggestions and the purchase advisor."
+      },
+      "JINA_API_KEY": {
+        "description": "Free key from [jina.ai](https://jina.ai/reader). Reads product pages for link import; without it, Workers hit Jina's shared rate limit."
+      },
+      "ALLOWED_EMAILS": {
+        "description": "Your email (comma-separate to add more). Only these people can use your Worn, even if the Access policy is broader."
+      },
+      "ACCESS_TEAM_DOMAIN": {
+        "description": "Your Cloudflare Access team domain, `https://<team>.cloudflareaccess.com`. Don't have one yet? Enter `pending`: after deploying, Worn shows the steps to set up Access."
+      },
+      "ACCESS_AUD": {
+        "description": "The AUD tag of the Access application that protects this Worker. It doesn't exist until after the first deploy, so enter `pending` now; Worn shows where to find it."
+      }
+    }
   },
   "dependencies": {
     "@tanstack/react-query": "^5.76.1",

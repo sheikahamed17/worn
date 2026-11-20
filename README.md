@@ -10,6 +10,12 @@ A wardrobe manager that runs as an app on your phone. You catalogue your clothes
 
 **Demo:** https://worn-demo.sdsheikahamed.workers.dev. A sample wardrobe anyone can open without signing in. The AI answers are simulated, photos are off, and it resets every 4 hours. See [Demo](#demo).
 
+## Run your own
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/sheikahamed17/worn)
+
+**Deploy your own private Worn in one click**: your Cloudflare account, your data, your keys, all on free plans. The button copies this repo to your GitHub, creates a fresh D1 database and R2 bucket, asks for your Groq and Jina keys, applies the migrations and deploys. Worn then walks you through turning on sign-in with Cloudflare Access. Prefer to do it by hand? Click **Use this template** above. Both paths are in **[SELF-HOSTING.md](SELF-HOSTING.md)**.
+
 ## Screenshots
 
 | Home | Wardrobe | Item |
@@ -91,7 +97,7 @@ wrangler.jsonc         Worker, static assets, D1 + R2 bindings
 ```bash
 npm install
 cp .dev.vars.example .dev.vars                  # DEV_USER_EMAIL + GROQ_API_KEY
-npx wrangler d1 migrations apply worn --local   # create the local database
+npx wrangler d1 migrations apply DB --local     # create the local database
 npm run dev                                     # runs the Worker too
 ```
 
@@ -114,21 +120,23 @@ coordinates for the weather widget.
 
 ## Deploying
 
+There are two Wrangler configs. `wrangler.jsonc` is the **template**: no resource ids, so the Deploy button and self-hosters get fresh resources; `npm run deploy` uses it. `wrangler.prod.jsonc` carries **this** instance's real ids, and only the upstream deploys use it:
+
 ```bash
-npm run check:models                            # are the Groq model ids still live?
-npm run deploy                                  # tsc + vite build → wrangler deploy
-npx wrangler d1 migrations apply worn --remote  # only when migrations/ changed
+npm run check:models          # are the Groq model ids still live?
+npm run deploy:prod           # worn: build → apply migrations → deploy
+npm run deploy:prod-demo      # worn-demo, the same way
 ```
 
-- **Pushing to GitHub doesn't deploy.** Only `npm run deploy` changes the live site.
+- **Pushing to GitHub doesn't deploy** this instance. Only `npm run deploy:prod` changes the live site. (A copy made with the Deploy button does redeploy on every push.)
 - **Secrets apply right away.** `npx wrangler secret put <NAME>` creates a new version on its own, so it needs no redeploy.
 - **The PWA updates one visit late.** After a deploy, the installed app runs the old bundle until it's closed and reopened.
 - **A new home-screen icon needs a reinstall.** Phones keep the icon from when the app was added; remove it and add it again.
-- **First-time setup** (creating D1 and R2, the secrets, Cloudflare Access) is in `.claude/COMMANDS.md`.
+- **First-time setup** for a new instance (resources, secrets, Cloudflare Access) is in [SELF-HOSTING.md](SELF-HOSTING.md).
 
 ## Demo
 
-The demo is the same code deployed a second time as `worn-demo`, with its own D1 database and R2 bucket (`env.demo` in `wrangler.jsonc`). `DEMO_MODE=true` changes four things, all in `worker/demo.ts` and `src/lib/demo*.ts`:
+The demo is the same code deployed a second time as `worn-demo`, with its own D1 database and R2 bucket (`env.demo` in the Wrangler configs). `DEMO_MODE=true` changes four things, all in `worker/demo.ts` and `src/lib/demo*.ts`:
 
 - **No sign-in.** Every visitor is the one shared demo user, so it doesn't sit behind Cloudflare Access.
 - **No paid or keyed calls.** The Worker refuses `/api/groq`, `/api/scrape` and photo uploads. The app works the AI's answers out from simple rules instead (`src/lib/demoAI.ts`), and reads a pasted link's words rather than the page.
@@ -136,12 +144,12 @@ The demo is the same code deployed a second time as `worn-demo`, with its own D1
 - **Resets.** The first visit after 4 hours wipes and reseeds it. There's no cron, because the free plan's five are in use.
 
 ```bash
-npm run dev:demo                                            # the demo locally; needs no .dev.vars
-npm run deploy:demo                                         # build with CLOUDFLARE_ENV=demo → wrangler deploy
-npx wrangler d1 migrations apply worn-demo --remote --env demo   # when migrations/ changed
+npm run dev:demo           # the demo locally; needs no .dev.vars
+npm run deploy:demo        # your own demo, from the template config (first time: npm run build:demo && npx wrangler deploy)
+npm run deploy:prod-demo   # this repo's demo, from wrangler.prod.jsonc
 ```
 
-The first `deploy:demo` creates the `worn-demo` database and `worn-demo-images` bucket. Then apply the migrations as above. Don't put the demo behind Access and don't give it any secrets: it needs none.
+Don't put a demo behind Access and don't give it any secrets: it needs none.
 
 ## Troubleshooting
 
@@ -149,7 +157,8 @@ Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Splash says *"Couldn't reach Worn"* right after signing in | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` or `ALLOWED_EMAILS` is missing or wrong. The Worker fails closed. | Set the three secrets again |
+| Splash says *"Almost there"* with setup steps | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` or `ALLOWED_EMAILS` is missing or still `pending` (a fresh deploy). The Worker lets nobody in. | Follow the steps; they're also in [SELF-HOSTING.md](SELF-HOSTING.md) |
+| Splash says *"Couldn't reach Worn"* right after signing in | `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` is set but wrong, so the token never verifies | Copy both again from Zero Trust and re-set the secrets |
 | Splash says *"This account doesn't have access"* | Signed in with an email that isn't in `ALLOWED_EMAILS` | Sign out, or add the email to the secret |
 | The installed app shows no icon | Access answers `/manifest.webmanifest` and `/icons/*` with its login page. The phone fetches them without your session, and Android builds the icon on Google's servers. | Add an Access *Bypass* for those paths (`.claude/COMMANDS.md` → PWA) and reinstall the app |
 | No sign-in code arrives | The Access policy doesn't match the email, so Access silently sends nothing. A common cause is an *Email domain* selector holding a full address. | Policy → Include → *Emails* |
