@@ -101,9 +101,10 @@ Check the service worker after touching it: the build should still report the sa
 precache entries, and `dist/client/sw.js` should still list them. Drop the override once
 a workbox-build release depends on those versions itself.
 
-Left on purpose: the eslint chain's `minimatch` advisory (the fix, 11.0.1, is newer than
-every eslint release, and minimatch 11 is not callable the way eslint 9 calls it; lint
-only ever globs our own patterns) and `deepmerge` (no fixed release exists).
+`npm audit` reports 0 as of Nov 2026. The last one, `minimatch` (GHSA-g3hv-75wg-m249, a glob
+denial of service, dev-only), went when typescript-eslint 8.73 moved onto minimatch 11.
+eslint 9's own minimatch 3 is outside the advisory's range; don't force it onto 11, which
+eslint 9 can't call.
 
 ## Demo
 ```bash

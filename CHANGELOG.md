@@ -10,6 +10,12 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+### Security
+- **`npm audit` reports 0 vulnerabilities.** typescript-eslint 8.73 moves its glob matching
+  onto minimatch 11, clearing a moderate denial-of-service advisory
+  ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)). Dev tooling
+  only: nothing shipped to the browser or the Worker changes.
+
 ## [2.1.1] — 2026-11-20
 
 Takes the unfinished Studio off the live app, and adds the architecture and app-flow
