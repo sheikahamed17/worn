@@ -32,7 +32,9 @@ export function daysAgo(date: string): string {
 }
 
 export async function compressImage(file: File): Promise<File> {
-  return imageCompression(file, { maxSizeMB: 0.8, maxWidthOrHeight: 1200, useWebWorker: true })
+  // No web worker: the library's worker loads its own copy from cdn.jsdelivr.net, which
+  // the Content-Security-Policy (public/_headers) does not allow. One 1200px photo is quick.
+  return imageCompression(file, { maxSizeMB: 0.8, maxWidthOrHeight: 1200, useWebWorker: false })
 }
 
 /**
@@ -46,4 +48,36 @@ export function fileToDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error)
     reader.readAsDataURL(file)
   })
+}
+
+/**
+ * The link if it is an http(s) URL the Worker will store (at most 2048 characters), else
+ * undefined. Also guards hrefs: a stored javascript: URL must never become a link.
+ */
+export function safeHref(url: unknown): string | undefined {
+  if (typeof url !== 'string' || !url || url.length > 2048) return undefined
+  try {
+    const { protocol } = new URL(url, window.location.origin)
+    return protocol === 'https:' || protocol === 'http:' ? url : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * AI or scraped text cut to the length the Worker stores (see TABLES in worker/data.ts),
+ * or undefined when there is none. The Worker refuses a whole save over one long field.
+ */
+export function clip(value: unknown, max: number): string | undefined {
+  const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : ''
+  return text ? text.slice(0, max) : undefined
+}
+
+/**
+ * AI output as a list of short strings. Models sometimes answer "navy" where a list was
+ * asked for, and the Worker refuses anything but a list of text (worker/data.ts).
+ */
+export function textList(value: unknown, max = 20): string[] {
+  const all = Array.isArray(value) ? value : typeof value === 'string' && value.trim() ? [value] : []
+  return all.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, 40)).slice(0, max)
 }

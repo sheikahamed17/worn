@@ -5,7 +5,7 @@ import { useWishlist, useUpdateWishlistStatus, useConvertToBought } from '@/hook
 import ItemPhoto from '@/components/ui/ItemPhoto'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import Skeleton from '@/components/ui/Skeleton'
-import { formatDate } from '@/lib/utils'
+import { formatDate, safeHref } from '@/lib/utils'
 import type { WishlistItem } from '@/types'
 
 const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
@@ -75,6 +75,7 @@ export default function Wishlist() {
             <ul className="px-5 space-y-8 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8 lg:space-y-0">
               {considering.map((item) => {
                 const meta = [item.brand, price(item)].filter(Boolean).join(' · ') || `Saved ${formatDate(item.created_at)}`
+                const shopLink = safeHref(item.source_url)
                 return (
                   <li key={item.id} className="border-t-2 border-ink pt-4">
                     <div className="flex gap-4">
@@ -92,8 +93,8 @@ export default function Wishlist() {
                             <span className="text-ink2"> · pairs with {item.analysis.pairCount}</span>
                           </p>
                         )}
-                        {item.source_url && (
-                          <a href={item.source_url} target="_blank" rel="noreferrer" className="link text-[15px] inline-block mt-2">
+                        {shopLink && (
+                          <a href={shopLink} target="_blank" rel="noreferrer" className="link text-[15px] inline-block mt-2">
                             Open the shop page
                           </a>
                         )}

@@ -1,0 +1,10 @@
+# Security headers for every static file (the app shell, scripts, icons). The Worker sets
+# its own on /api responses (worker/index.ts). Hosts in the CSP: Google Fonts (src/index.css),
+# Open-Meteo and BigDataCloud (src/lib/weather.ts), Microlink (src/lib/scraper.ts); product
+# photos can come from any https shop, hence img-src https:.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://api.bigdatacloud.net https://api.microlink.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(), payment=(), usb=()

@@ -4,7 +4,7 @@ import { proxyGroq } from './groq'
 import { jsonError, notFound } from './http'
 import { getImage, putImage } from './images'
 import { proxyScrape } from './scrape'
-import { DEMO_USER, isDemo, resetIfStale } from './demo'
+import { DEMO_USER, demoWriteRefusal, isDemo, resetIfStale } from './demo'
 
 interface Env extends AccessEnv {
   DB: D1Database
@@ -14,6 +14,8 @@ interface Env extends AccessEnv {
   JINA_API_KEY?: string
   /** "true" only on the public demo (wrangler.jsonc env.demo). See worker/demo.ts. */
   DEMO_MODE?: string
+  /** The demo's per-IP write limit (wrangler.jsonc env.demo ratelimits). Absent elsewhere. */
+  DEMO_WRITES?: RateLimit
 }
 
 /** What the demo turns off, so strangers cannot spend the keys or fill the bucket. */
@@ -23,6 +25,11 @@ async function route(request: Request, env: Env, userId: string, parts: string[]
   const [resource, id, action] = parts
   const { method } = request
   const demo = isDemo(env)
+
+  if (demo) {
+    const refused = await demoWriteRefusal(request, env, resource, id, action)
+    if (refused) return jsonError(refused.status, refused.message)
+  }
 
   switch (resource) {
     case 'me':
@@ -62,29 +69,58 @@ function returnTo(request: Request): string {
   return `${origin}/`
 }
 
+/**
+ * True for a write sent from another site: a page elsewhere posting to this API with the
+ * signed-in user's Access cookie (CSRF). Browsers send Sec-Fetch-Site; Origin covers
+ * older ones. Requests with neither are not from a browser page, so they carry no
+ * ambient cookie to abuse.
+ */
+function crossSite(request: Request): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD') return false
+  const site = request.headers.get('Sec-Fetch-Site')
+  if (site) return site !== 'same-origin' && site !== 'none'
+  const origin = request.headers.get('Origin')
+  return origin !== null && origin !== new URL(request.url).origin
+}
+
+/** Headers for every Worker response. Static files get theirs from public/_headers. */
+function harden(response: Response): Response {
+  const out = new Response(response.body, response)
+  out.headers.set('X-Content-Type-Options', 'nosniff')
+  out.headers.set('X-Frame-Options', 'DENY')
+  out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  // Wardrobe data is private: never keep it in a shared cache. Photos set their own.
+  if (!out.headers.has('Cache-Control')) out.headers.set('Cache-Control', 'no-store')
+  return out
+}
+
+async function handle(request: Request, env: Env): Promise<Response> {
+  const [prefix, ...parts] = new URL(request.url).pathname.split('/').filter(Boolean)
+  if (prefix !== 'api' || !parts.length || parts.length > 3) return notFound()
+  if (crossSite(request)) return jsonError(403, 'cross-site requests are not allowed')
+
+  // Only ever reached by a full page load (see apiFetch): Access has just signed the
+  // user back in on the way here, so send them back to the page they were on.
+  if (parts[0] === 'login' && request.method === 'GET') {
+    return Response.redirect(returnTo(request), 302)
+  }
+
+  // The demo has no sign-in: every visitor is the one shared demo user.
+  const who = isDemo(env) ? { email: DEMO_USER } : await identify(request, env)
+  if (!('email' in who)) return jsonError(who.status, who.message, who.code)
+
+  try {
+    return await route(request, env, who.email, parts)
+  } catch (err) {
+    console.error('[api]', request.method, new URL(request.url).pathname, err)
+    return jsonError(500, 'internal error')
+  }
+}
+
 // Static files and the SPA fallback are served before this runs (see wrangler.jsonc),
 // so anything here that is not an API route is a missing file.
 export default {
   async fetch(request, env) {
-    const [prefix, ...parts] = new URL(request.url).pathname.split('/').filter(Boolean)
-    if (prefix !== 'api' || !parts.length || parts.length > 3) return notFound()
-
-    // Only ever reached by a full page load (see apiFetch): Access has just signed the
-    // user back in on the way here, so send them back to the page they were on.
-    if (parts[0] === 'login' && request.method === 'GET') {
-      return Response.redirect(returnTo(request), 302)
-    }
-
-    // The demo has no sign-in: every visitor is the one shared demo user.
-    const who = isDemo(env) ? { email: DEMO_USER } : await identify(request, env)
-    if (!('email' in who)) return jsonError(who.status, who.message, who.code)
-
-    try {
-      return await route(request, env, who.email, parts)
-    } catch (err) {
-      console.error('[api]', request.method, new URL(request.url).pathname, err)
-      return jsonError(500, 'internal error')
-    }
+    return harden(await handle(request, env))
   },
-
 } satisfies ExportedHandler<Env>

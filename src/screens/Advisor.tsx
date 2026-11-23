@@ -6,7 +6,7 @@ import AdvisorResult from '@/components/features/AdvisorResult'
 import Skeleton from '@/components/ui/Skeleton'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import { CameraIcon } from '@/components/ui/icons'
-import { cn, compressImage, fileToDataUrl } from '@/lib/utils'
+import { clip, cn, compressImage, fileToDataUrl, safeHref } from '@/lib/utils'
 import { useAppStore } from '@/store/useAppStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/hooks/useWishlist'
@@ -61,10 +61,10 @@ export default function Advisor() {
   function saveCandidate() {
     return createWishlistItem({
       user_id: userId,
-      name: candidate!.name,
-      brand: candidate!.brand,
-      source_url: mode === 'link' ? url || undefined : undefined,
-      image_url: candidate!.image_url,
+      name: clip(candidate!.name, 200),
+      brand: clip(candidate!.brand, 120),
+      source_url: mode === 'link' ? safeHref(url) : undefined,
+      image_url: safeHref(candidate!.image_url),
       currency: 'INR',
       candidate_item: candidate!,
       analysis: analysis!,

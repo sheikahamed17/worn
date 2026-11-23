@@ -24,6 +24,9 @@ D1 is SQLite: no arrays, jsonb, booleans or timestamptz.
 - `id` is a UUID the Worker generates. Clients cannot choose ids.
 - The Worker converts values in and out using the `TABLES` spec in `worker/data.ts`. A new
   JSON or boolean column must be listed there too (MISTAKES.md #9).
+- Every writable column has a check there (`worker/validate.ts`): types, ranges, allowed
+  values, length limits, http(s)-only links. Never trust the client: the demo has no sign-in.
+  A column that points at another row (`refs`) must point at the same user's row.
 
 ## Ownership — there is no RLS
 

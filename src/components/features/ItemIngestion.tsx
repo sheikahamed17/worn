@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { readItemFromLink } from '@/lib/linkReader'
 import { enrichFromText, enrichFromPhoto, groqFailureMessage } from '@/lib/groq'
 import { useCreateItem } from '@/hooks/useItems'
-import { cn, compressImage, fileToDataUrl } from '@/lib/utils'
+import { clip, cn, compressImage, fileToDataUrl, safeHref, textList } from '@/lib/utils'
 import { uploadImage } from '@/lib/data/images'
 import { useAppStore } from '@/store/useAppStore'
 import { DEMO_NO_PHOTOS, isDemo } from '@/lib/demo'
@@ -124,27 +124,30 @@ export default function ItemIngestion({ onSuccess }: Props) {
     }
   }
 
-  const missing = !draft?.name?.trim() ? 'Give it a name' : !draft.category ? 'Choose a category' : null
+  // The AI can name a category the app doesn't have; the Worker refuses those.
+  const hasCategory = !!draft?.category && CATEGORIES.includes(draft.category)
+  const missing = !draft?.name?.trim() ? 'Give it a name' : !hasCategory ? 'Choose a category' : null
 
   async function handleSave() {
-    if (!draft || !draft.name?.trim() || !draft.category) return
+    if (!draft || !draft.name?.trim() || !draft.category || !hasCategory) return
     try {
       const item = await createItem.mutateAsync({
         user_id: userId,
-        name: draft.name.trim(),
-        brand: draft.brand?.trim() || undefined,
-        source_url: draft.source_url,
-        image_url: draft.image_url,
-        color: draft.color ?? [],
-        pattern: draft.pattern,
-        material: draft.material,
-        fit: draft.fit,
-        size: draft.size?.trim() || undefined,
+        // AI output, cut to what the Worker stores, so one long field can't fail the save.
+        name: clip(draft.name, 200) ?? '',
+        brand: clip(draft.brand, 120),
+        source_url: safeHref(draft.source_url),
+        image_url: safeHref(draft.image_url),
+        color: textList(draft.color),
+        pattern: clip(draft.pattern, 120),
+        material: clip(draft.material, 200),
+        fit: clip(draft.fit, 120),
+        size: clip(draft.size, 40),
         category: draft.category,
-        style_tags: draft.style_tags ?? [],
-        season: draft.season ?? [],
-        occasion_tags: draft.occasion_tags ?? [],
-        care: draft.care,
+        style_tags: textList(draft.style_tags),
+        season: textList(draft.season) as Item['season'],
+        occasion_tags: textList(draft.occasion_tags) as Item['occasion_tags'],
+        care: clip(draft.care, 1000),
         wash_state: 'clean',
         wear_count: 0,
       })

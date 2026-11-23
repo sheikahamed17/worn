@@ -16,6 +16,8 @@
  * and a stranger cannot spend the key or fill the bucket.
  */
 
+import { countRows } from './data'
+
 export const DEMO_USER = 'demo@worn.app'
 export const DEMO_RESET_HOURS = 4
 
@@ -181,4 +183,41 @@ export async function resetIfStale(env: { DEMO_MODE?: string; DB: D1Database }):
     .bind(MARKER_ID, MARKER_USER, SEED_VERSION, new Date().toISOString(), new Date().toISOString())
   // One batch is one transaction: nobody sees the wardrobe half-gone.
   await env.DB.batch([...wipe, ...seedStatements(env.DB), mark])
+}
+
+/**
+ * Most rows a visitor may grow each table to before the next reset. The seed has 14
+ * items, 6 outfits, 7 wear logs and 2 wishlist entries; these leave room to try every
+ * feature, and stop anyone filling the database.
+ */
+const ROW_CAPS: Record<string, number> = { items: 40, outfits: 25, wear_logs: 100, wishlist: 15 }
+
+/**
+ * Anyone on the internet can write to the demo, and its database shares this Cloudflare
+ * account's daily D1 limits with every other Worker on it. So demo writes are rate
+ * limited per IP (the DEMO_WRITES binding, when the account provides it) and each table
+ * is capped. Returns why a write is refused, or null to let it through.
+ */
+export async function demoWriteRefusal(
+  request: Request,
+  env: { DB: D1Database; DEMO_WRITES?: RateLimit },
+  resource: string,
+  id: string | undefined,
+  action: string | undefined,
+): Promise<{ status: number; message: string } | null> {
+  if (request.method === 'GET' || request.method === 'HEAD') return null
+
+  if (env.DEMO_WRITES) {
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+    const { success } = await env.DEMO_WRITES.limit({ key: ip })
+    if (!success) return { status: 429, message: 'Too many changes at once in the demo. Wait a minute and try again' }
+  }
+
+  // Only a new row grows a table: a create, or a wear (which logs one).
+  let grows: string | null = null
+  if (request.method === 'POST') grows = !id ? resource : resource === 'outfits' && action === 'wear' ? 'wear_logs' : null
+  if (grows && Object.hasOwn(ROW_CAPS, grows) && (await countRows(env.DB, grows, DEMO_USER)) >= ROW_CAPS[grows]) {
+    return { status: 403, message: `The demo is full. It resets every ${DEMO_RESET_HOURS} hours` }
+  }
+  return null
 }

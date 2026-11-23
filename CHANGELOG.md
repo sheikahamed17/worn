@@ -10,6 +10,40 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-11-23
+
+A security release, from an audit against the common attacks on AI-built apps. Other
+users' data, the API keys and the admin surface were already safe; this closes the gaps
+around them. No schema changes; nothing to do for an existing install beyond deploying.
+
+### Security
+- **The Worker checks every value it stores.** Counts must be whole numbers of 0 or more,
+  ratings stay on their scale, prices can't go negative, wash state, status and category
+  must be ones the app knows, lists must be lists, dates must be ISO times, and text has a
+  length limit. Bodies over 64 KB are refused. Before, anything that was text or a number
+  was saved as sent.
+- **Links must be http(s).** `source_url` and `image_url` refuse `javascript:`, `data:` and
+  the like, and the wishlist only links to http(s) pages.
+- **Cross-site writes are refused.** A write must come from Worn's own pages and be JSON,
+  so a page on another site can't make changes using your signed-in session.
+- **The public demo has limits.** Writes are rate-limited per visitor, and each table has a
+  cap until the next reset, so nobody can flood the demo's database, which shares the
+  Cloudflare account's daily limits.
+- **Security headers** on every page and API response: a Content-Security-Policy, no
+  framing, `nosniff`, and a referrer policy. API responses are never cached.
+- **Uploads must really be images.** A photo's bytes have to match the JPEG, PNG or WebP it
+  claims to be, and photos are served so they can never run as a page.
+- **The AI proxy forwards only the fields the app uses**, so a hand-made request can't raise
+  the token cap or ask for extra answers.
+- **Error messages no longer show database internals**, only which field was wrong.
+- A wear log can only point at your own outfit.
+
+### Changed
+- The app trims what the AI reads off a photo or a shop page to the lengths the Worker
+  stores, and drops a photo link that isn't http(s), so one long field can't fail a save.
+- Photo compression runs in the page instead of a web worker that loaded a script from
+  cdn.jsdelivr.net, so the app no longer loads code from a third party.
+
 ## [2.2.0] — 2026-11-20
 
 Worn is now a **public template** you can run yourself. A **Deploy to Cloudflare** button
@@ -182,7 +216,8 @@ daily suggestion for the occasion and the weather, the purchase Advisor, and the
 and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
 and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/sheikahamed17/worn/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sheikahamed17/worn/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sheikahamed17/worn/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sheikahamed17/worn/compare/v2.0.0...v2.1.0

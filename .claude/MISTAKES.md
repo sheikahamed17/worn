@@ -31,8 +31,8 @@
 8. **Framer Motion layout animations breaking on mobile** → `layoutId` on list items causes jank.
    Fix: wrap list container in `<LayoutGroup>` and ensure each item has stable unique `key` + `layoutId`.
 
-9. **New column comes back as a string or 0/1** → D1 stores JSON as text and booleans as integers. The Worker converts using the `TABLES` spec in `worker/data.ts`; a column missing from its `writable` list is silently dropped on write, and one missing from `json`/`bool` comes back unparsed.
-   Fix: when a migration adds a column, add it to that table's `writable` list, and to `json` or `bool` if it holds one.
+9. **New column comes back as a string or 0/1** → D1 stores JSON as text and booleans as integers. The Worker converts using the `TABLES` spec in `worker/data.ts`; a column missing from its `columns` map is silently dropped on write, and one missing from `json`/`bool` comes back unparsed.
+   Fix: when a migration adds a column, add it to that table's `columns` map with a check from `worker/validate.ts`, and to `json` or `bool` if it holds one.
 
 10. **Groq rate limit mistaken for a hard failure** → the free tier allows ~7-8k input tokens per minute. A photo enrichment sends the whole `ENRICH_SYSTEM` prompt plus the image, about 2,843 tokens, so roughly **two photos a minute** exhausts it. Several uploads at once, or a retry after any failure, hits it immediately and the UI reports a permanent-sounding error for something transient.
     Fix: on `429`, honour Groq's `retry-after` header rather than guessing — it usually asks for 4-11s, so the old hardcoded 2s retry always failed too. Already handled in `groqChat`; if AI calls fail in bursts, check the console for `[groq] rate limited` before suspecting anything else. (Sep 2026, commit `2cd5d42`.)

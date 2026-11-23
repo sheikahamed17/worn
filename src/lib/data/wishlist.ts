@@ -1,6 +1,9 @@
 import { apiJson } from '@/lib/api'
 import { createItem } from './items'
-import type { WishlistItem, WishlistStatus, Item } from '@/types'
+import { clip, safeHref, textList } from '@/lib/utils'
+import type { Category, WishlistItem, WishlistStatus, Item } from '@/types'
+
+const CATEGORIES: Category[] = ['tops', 'bottoms', 'footwear', 'outerwear', 'accessories']
 
 export async function getWishlist(): Promise<WishlistItem[]> {
   return apiJson<WishlistItem[]>('/api/wishlist').catch(() => [])
@@ -21,15 +24,16 @@ export async function convertToBought(id: string): Promise<Item> {
   const candidate = wish.candidate_item
   return createItem({
     user_id: wish.user_id,
-    name: wish.name ?? candidate?.name ?? 'Unknown item',
-    brand: wish.brand ?? candidate?.brand,
-    source_url: wish.source_url,
-    image_url: wish.image_url ?? candidate?.image_url,
-    category: candidate?.category ?? 'tops',
-    color: candidate?.color ?? [],
-    style_tags: candidate?.style_tags ?? [],
-    season: candidate?.season ?? [],
-    occasion_tags: candidate?.occasion_tags ?? [],
+    name: clip(wish.name ?? candidate?.name, 200) ?? 'Unknown item',
+    brand: clip(wish.brand ?? candidate?.brand, 120),
+    source_url: safeHref(wish.source_url),
+    image_url: safeHref(wish.image_url ?? candidate?.image_url),
+    // The candidate is the AI's reading; the Worker only takes categories and lists it knows.
+    category: candidate?.category && CATEGORIES.includes(candidate.category) ? candidate.category : 'tops',
+    color: textList(candidate?.color),
+    style_tags: textList(candidate?.style_tags),
+    season: textList(candidate?.season) as Item['season'],
+    occasion_tags: textList(candidate?.occasion_tags) as Item['occasion_tags'],
     wash_state: 'clean',
     wear_count: 0,
   })
