@@ -28,6 +28,16 @@
 			"bucket_name": "worn-images"
 		}
 	],
+	// Per-user limit on Groq and Jina calls: each call is capped (worker/groq.ts), and this
+	// caps how many, so a stolen session or a runaway retry cannot spend the keys' quotas.
+	// See aiLimited in worker/index.ts. Not inherited by env.demo, where AI is off.
+	"ratelimits": [
+		{
+			"name": "AI_CALLS",
+			"namespace_id": "47102",
+			"simple": { "limit": 30, "period": 60 }
+		}
+	],
 	"observability": {
 		"enabled": true
 	},

@@ -26,7 +26,9 @@ export function useConvertToBought() {
   const userId = useAppStore((s) => s.user?.id ?? '')
   return useMutation({
     mutationFn: (id: string) => convertToBought(id),
-    onSuccess: () => {
+    // Settled, not just success: a 409 "already bought" (a double tap, another tab) means
+    // the lists on screen are stale too.
+    onSettled: () => {
       // convertToBought writes to both tables, so both caches are stale.
       qc.invalidateQueries({ queryKey: ['wishlist', userId] })
       qc.invalidateQueries({ queryKey: ['items', userId] })

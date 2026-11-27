@@ -46,6 +46,8 @@ Special:
 - `POST /api/items/:id/wear` — `wear_count + 1`, `last_worn_at`, clean → worn, in one statement
 - `POST /api/outfits/:id/wear` — inserts the wear log and bumps the outfit and every item in
   one batch (one transaction)
+- `POST /api/wishlist/:id/bought` � "I bought it": inserts the item (only while the wish is not
+  bought) and marks the wish bought in one batch; a second call gets 409 `already bought`
 - `GET /api/me` — `{ id, email }`, both the Access email
 - `POST /api/images`, `GET /api/images/:name` — see below
 

@@ -1,5 +1,5 @@
 import { identify, type AccessEnv } from './auth'
-import { handleTable, wearItem, wearOutfit } from './data'
+import { buyWish, handleTable, wearItem, wearOutfit } from './data'
 import { proxyGroq } from './groq'
 import { jsonError, notFound } from './http'
 import { getImage, putImage } from './images'
@@ -16,10 +16,25 @@ interface Env extends AccessEnv {
   DEMO_MODE?: string
   /** The demo's per-IP write limit (wrangler.jsonc env.demo ratelimits). Absent elsewhere. */
   DEMO_WRITES?: RateLimit
+  /** Per-user limit on Groq and Jina calls (wrangler.jsonc ratelimits). Absent in the demo. */
+  AI_CALLS?: RateLimit
 }
 
 /** What the demo turns off, so strangers cannot spend the keys or fill the bucket. */
 const offInDemo = () => jsonError(403, 'This is off in the demo')
+
+/**
+ * A refusal when this user has called Groq or Jina too often in the last minute, else null.
+ * The proxies cap each call (worker/groq.ts); this caps how many, so a stolen session or a
+ * client stuck in a retry loop cannot spend the keys' quotas. Normal use is far below it.
+ */
+async function aiLimited(env: Env, userId: string): Promise<Response | null> {
+  if (!env.AI_CALLS || (await env.AI_CALLS.limit({ key: userId })).success) return null
+  const refused = jsonError(429, 'Too many AI requests. Wait a minute and try again')
+  // groqChat reads retry-after; a minute is too long to hold the UI, so it gives up cleanly.
+  refused.headers.set('retry-after', '60')
+  return refused
+}
 
 async function route(request: Request, env: Env, userId: string, parts: string[]): Promise<Response> {
   const [resource, id, action] = parts
@@ -37,10 +52,12 @@ async function route(request: Request, env: Env, userId: string, parts: string[]
       return Response.json({ id: userId, email: userId, demo })
     case 'groq':
       if (demo) return offInDemo()
-      return method === 'POST' && !id ? proxyGroq(request, env.GROQ_API_KEY) : notFound()
+      if (method !== 'POST' || id) return notFound()
+      return (await aiLimited(env, userId)) ?? proxyGroq(request, env.GROQ_API_KEY)
     case 'scrape':
       if (demo) return offInDemo()
-      return method === 'GET' && !id ? proxyScrape(request, env.JINA_API_KEY) : notFound()
+      if (method !== 'GET' || id) return notFound()
+      return (await aiLimited(env, userId)) ?? proxyScrape(request, env.JINA_API_KEY)
     case 'images':
       if (method === 'POST' && !id) return demo ? offInDemo() : putImage(request, env.IMAGES, userId)
       if (method === 'GET' && id && !action) return getImage(env.IMAGES, userId, id)
@@ -51,6 +68,7 @@ async function route(request: Request, env: Env, userId: string, parts: string[]
     if (resource === 'items') return wearItem(env.DB, userId, id)
     if (resource === 'outfits') return wearOutfit(request, env.DB, userId, id)
   }
+  if (action === 'bought' && id && method === 'POST' && resource === 'wishlist') return buyWish(env.DB, userId, id)
   return action ? notFound() : handleTable(request, env.DB, userId, resource, id)
 }
 
@@ -89,6 +107,9 @@ function harden(response: Response): Response {
   out.headers.set('X-Content-Type-Options', 'nosniff')
   out.headers.set('X-Frame-Options', 'DENY')
   out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  // An API response is data, never a page: even HTML that slipped through a proxy cannot
+  // run as Worn. public/_headers' CSP only covers static files.
+  out.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; sandbox")
   // Wardrobe data is private: never keep it in a shared cache. Photos set their own.
   if (!out.headers.has('Cache-Control')) out.headers.set('Cache-Control', 'no-store')
   return out

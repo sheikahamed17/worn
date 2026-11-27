@@ -213,9 +213,15 @@ export async function demoWriteRefusal(
     if (!success) return { status: 429, message: 'Too many changes at once in the demo. Wait a minute and try again' }
   }
 
-  // Only a new row grows a table: a create, or a wear (which logs one).
+  // Only a new row grows a table: a create, a wear (which logs one), or "I bought it"
+  // (which adds the item).
   let grows: string | null = null
-  if (request.method === 'POST') grows = !id ? resource : resource === 'outfits' && action === 'wear' ? 'wear_logs' : null
+  if (request.method === 'POST') {
+    grows = !id ? resource
+      : resource === 'outfits' && action === 'wear' ? 'wear_logs'
+      : resource === 'wishlist' && action === 'bought' ? 'items'
+      : null
+  }
   if (grows && Object.hasOwn(ROW_CAPS, grows) && (await countRows(env.DB, grows, DEMO_USER)) >= ROW_CAPS[grows]) {
     return { status: 403, message: `The demo is full. It resets every ${DEMO_RESET_HOURS} hours` }
   }

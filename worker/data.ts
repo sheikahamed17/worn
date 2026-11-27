@@ -264,3 +264,66 @@ export function wearOutfit(request: Request, db: D1Database, userId: string, out
     return new Response(null, { status: 204 })
   })
 }
+
+/** A value the item's column check accepts, or null: the wish's AI reading is only a hint. */
+function fit(column: string, value: unknown): unknown {
+  if (value === undefined || value === null) return null
+  try {
+    return TABLES.items.columns[column](value, column)
+  } catch {
+    return null
+  }
+}
+
+/** The AI's list as one items will take: short strings, at most 20, or [] (as the client's textList). */
+function tidyList(value: unknown): string {
+  const all = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
+  const clean = all.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, 40))
+  return JSON.stringify(clean.slice(0, 20))
+}
+
+const ITEM_FROM_WISH = ['name', 'brand', 'source_url', 'image_url', 'category', 'color', 'style_tags', 'season', 'occasion_tags'] as const
+
+/**
+ * POST /api/wishlist/:id/bought - "I bought it": the wish becomes an item, once.
+ *
+ * One batch is one transaction: the item is inserted only while the wish is not yet
+ * bought, and the same transaction marks it bought. A double tap or a second tab finds
+ * it bought and gets 409, so it can never add the item twice.
+ */
+export function buyWish(db: D1Database, userId: string, wishId: string): Promise<Response> {
+  return guard(async () => {
+    const wish = await db.prepare('SELECT * FROM wishlist WHERE id = ? AND user_id = ?').bind(wishId, userId).first<Row>()
+    if (!wish) return notFound()
+    if (wish.status === 'bought') return jsonError(409, 'already bought')
+
+    let candidate: Row = {}
+    try {
+      const parsed = typeof wish.candidate_item === 'string' ? JSON.parse(wish.candidate_item) : null
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) candidate = parsed
+    } catch {
+      // An unreadable candidate leaves only the wish's own fields.
+    }
+    const name = typeof (wish.name ?? candidate.name) === 'string' ? String(wish.name ?? candidate.name).trim().slice(0, 200) : ''
+    const values: unknown[] = [
+      name || 'Unknown item',
+      fit('brand', typeof (wish.brand ?? candidate.brand) === 'string' ? String(wish.brand ?? candidate.brand).trim().slice(0, 120) : null),
+      fit('source_url', wish.source_url),
+      fit('image_url', wish.image_url ?? candidate.image_url),
+      CATEGORIES.includes(candidate.category as string) ? candidate.category : 'tops',
+      tidyList(candidate.color), tidyList(candidate.style_tags), tidyList(candidate.season), tidyList(candidate.occasion_tags),
+    ]
+
+    const itemId = crypto.randomUUID()
+    const unbought = 'SELECT 1 FROM wishlist WHERE id = ? AND user_id = ? AND status <> \'bought\''
+    const [inserted] = await db.batch([
+      db.prepare(`INSERT INTO items (id, user_id, ${ITEM_FROM_WISH.join(', ')})
+          SELECT ?, ?, ${ITEM_FROM_WISH.map(() => '?').join(', ')} WHERE EXISTS (${unbought}) RETURNING *`)
+        .bind(itemId, userId, ...values, wishId, userId),
+      db.prepare(`UPDATE wishlist SET status = 'bought', updated_at = ${NOW_SQL} WHERE id = ? AND user_id = ? AND status <> 'bought'`)
+        .bind(wishId, userId),
+    ])
+    const item = (inserted.results as Row[])[0]
+    return item ? Response.json(decode(TABLES.items, item), { status: 201 }) : jsonError(409, 'already bought')
+  })
+}

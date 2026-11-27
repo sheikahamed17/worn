@@ -1,6 +1,8 @@
 .vercel
+# Vite env files for every mode (.env.prod, .env.demo, *.local). Only the example is tracked.
 .env
-.env.local
+.env.*
+!.env.example
 node_modules
 dist
 

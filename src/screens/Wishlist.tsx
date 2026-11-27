@@ -6,6 +6,7 @@ import ItemPhoto from '@/components/ui/ItemPhoto'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import Skeleton from '@/components/ui/Skeleton'
 import { formatDate, safeHref } from '@/lib/utils'
+import { ALREADY_BOUGHT } from '@/lib/data/wishlist'
 import type { WishlistItem } from '@/types'
 
 const PAGE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
@@ -36,7 +37,9 @@ export default function Wishlist() {
       const created = await convert.mutateAsync(item.id)
       toast.success('Added to your wardrobe')
       navigate(`/item/${created.id}`)
-    } catch {
+    } catch (err) {
+      // A second tap lost the race to the first, which already added it: nothing to report.
+      if (err instanceof Error && err.message === ALREADY_BOUGHT) return
       toast.error("Couldn't add it to your wardrobe. Try again.")
     }
   }

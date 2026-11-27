@@ -166,6 +166,7 @@ Live logs: `npx wrangler tail worn --format json`. More gotchas are in `.claude/
 | Adding an item: *"Groq refused the Worker's API key"* | `GROQ_API_KEY` was revoked or rotated | `npx wrangler secret put GROQ_API_KEY` |
 | AI features fail with a 404 | Groq retired a model, which it does on short notice | `npm run check:models`, then update `src/lib/models.json`. The vision model must accept images. |
 | AI rate-limit error after a couple of photos | Groq's free tier allows about 7-8k tokens a minute, roughly two photo enrichments | Wait a minute |
+| *"Too many AI requests"* | Worn allows 30 AI and link-import calls a minute per person, so a leaked session can't spend your keys | Wait a minute |
 | Link import: *"Couldn't read that page"* | `/api/scrape` returned 429 because `JINA_API_KEY` isn't set, or 422 because Jina couldn't load the page | Set the key; for 422, use the *By hand* tab (MISTAKES #12) |
 | A fix doesn't show up after deploying | The PWA is still serving the old bundle | Close and reopen the app |
 

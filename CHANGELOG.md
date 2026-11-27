@@ -10,6 +10,33 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+## [2.2.2] — 2026-11-27
+
+A security release, from a full test of the app with two test accounts. No other user's
+data was reachable; this hardens the AI proxies, adds a per-user AI limit and makes
+"I bought it" safe to tap twice. No schema changes. Deploying adds the `AI_CALLS`
+rate-limit binding (namespace 47102), which `wrangler deploy` creates.
+
+### Security
+- **API responses can never run as a page.** Every `/api` response now carries
+  `Content-Security-Policy: default-src 'none'; sandbox`, and the Groq and Jina proxies
+  answer only JSON or plain text instead of passing on the upstream content type.
+- **A per-user limit on AI calls.** `/api/groq` and `/api/scrape` allow 30 calls a minute
+  per user (the new `AI_CALLS` rate-limit binding), so a stolen session or a runaway retry
+  cannot spend the Groq or Jina quota. Normal use stays far below it.
+- **Dates must exist.** Times like `2026-02-30` were accepted because `Date.parse` rolls
+  them over; they are now refused.
+- **`.gitignore` covers every Vite env file** (`.env.prod`, `.env.demo`, `*.local`), not just
+  `.env` and `.env.local`.
+
+### Fixed
+- **"I bought it" can no longer add an item twice.** A double tap or a second tab used to
+  create two items. The Worker now converts the wish in one transaction
+  (`POST /api/wishlist/:id/bought`); a second tap quietly gets "already bought".
+
+### Removed
+- The unused `groq-sdk` and `lucide-react` dependencies.
+
 ## [2.2.1] — 2026-11-23
 
 A security release, from an audit against the common attacks on AI-built apps. Other
@@ -216,7 +243,8 @@ daily suggestion for the occasion and the weather, the purchase Advisor, and the
 and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
 and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/sheikahamed17/worn/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/sheikahamed17/worn/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sheikahamed17/worn/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sheikahamed17/worn/compare/v2.1.0...v2.1.1

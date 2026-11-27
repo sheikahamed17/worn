@@ -58,11 +58,18 @@ export const url: Check = (v, col) => {
   return protocol === 'https:' || protocol === 'http:' ? v : reject(col, 'must be an http(s) link')
 }
 
-/** An ISO-8601 UTC time as Date.toISOString() writes it, which keeps text order = time order. */
-export const isoTime: Check = (v, col) =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v) && !Number.isNaN(Date.parse(v))
+/**
+ * An ISO-8601 UTC time as Date.toISOString() writes it, which keeps text order = time order.
+ * It must also be a real moment: Date.parse rolls 2026-02-30 over to March 2, so the value
+ * has to come back unchanged from a round trip through Date.
+ */
+export const isoTime: Check = (v, col) => {
+  const valid = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v)
+  const parsed = valid ? Date.parse(v) : NaN
+  return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 19) === (v as string).slice(0, 19)
     ? v
     : reject(col, 'must be an ISO time like 2026-11-23T10:00:00.000Z')
+}
 
 /** A JSON array of short strings, stored as its JSON text. */
 export const list = (maxItems: number, maxLength: number): Check => (v, col) => {

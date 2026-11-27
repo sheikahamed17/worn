@@ -1,4 +1,4 @@
-import { jsonError } from './http'
+import { jsonError, relayType } from './http'
 
 const JINA = 'https://r.jina.ai/'
 
@@ -47,7 +47,7 @@ async function relay(upstream: Response, body?: string): Promise<Response> {
   }
   return new Response(body ?? upstream.body, {
     status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('content-type') ?? 'application/json' },
+    headers: { 'Content-Type': relayType(upstream) },
   })
 }
 

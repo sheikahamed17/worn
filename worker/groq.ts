@@ -1,5 +1,5 @@
 import models from '../src/lib/models.json'
-import { jsonError } from './http'
+import { jsonError, relayType } from './http'
 import { HttpError, readJsonBody } from './validate'
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1/chat/completions'
@@ -54,7 +54,7 @@ export async function proxyGroq(request: Request, apiKey: string | undefined): P
     return jsonError(502, `Groq refused the Worker's API key (HTTP ${upstream.status}) - check GROQ_API_KEY`)
   }
 
-  const headers = new Headers({ 'Content-Type': upstream.headers.get('content-type') ?? 'application/json' })
+  const headers = new Headers({ 'Content-Type': relayType(upstream) })
   const retryAfter = upstream.headers.get('retry-after')
   if (retryAfter) headers.set('retry-after', retryAfter)
   return new Response(upstream.body, { status: upstream.status, headers })

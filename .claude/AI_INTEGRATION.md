@@ -209,6 +209,7 @@ Guarantees enforced in code, not left to the model:
 
 ## Error Handling
 - Groq rate limit (429): wait for Groq's `retry-after` (plus 15%) and retry once; give up at once if that wait would pass 15s (MISTAKES.md #10)
+- Worn's own limit: the Worker allows 30 `/api/groq` + `/api/scrape` calls a minute per user (`AI_CALLS` binding, `aiLimited` in `worker/index.ts`) and answers 429 with `retry-after: 60`, which groqChat gives up on at once
 - Every failure returns null, and `groqFailureMessage()` turns the reason into toast copy (rate limited, model gone, bad image, network, or "AI analysis failed")
 - JSON parse fail: return null, no retry. `groqChat` resets the failure reason at the start of each call, so a parse failure never repeats an older call's reason
 - Product links: `lib/linkReader.ts:readItemFromLink()` is the single path from a URL to item fields, for Add item and the Advisor alike. It returns why it failed: `blocked` (a walled shop: both suggest a photo), `unreadable` (Add item suggests Manual, the Advisor a photo) or `ai` (`groqFailureMessage()`)
