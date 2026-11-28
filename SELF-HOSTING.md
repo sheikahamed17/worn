@@ -67,6 +67,8 @@ Worker and emails you a one-time code. The Worker also checks Access's signed to
    address in it matches nothing, and no code ever arrives.)
 3. **Copy two values.** The application's **AUD tag** (the application → Additional settings)
    and your **team domain**, `https://<team>.cloudflareaccess.com` (Zero Trust → Settings).
+   While you're in Additional settings → **Cookie settings**, keep **HTTP Only** on and set
+   **Same Site Attribute** to **Lax** (not Strict, which can break the sign-in redirect), then Save.
 4. **Set them on the Worker.** Workers & Pages → `worn` → Settings → Variables and Secrets,
    or from a terminal:
    ```bash

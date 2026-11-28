@@ -10,6 +10,11 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+### Docs
+- `SELF-HOSTING.md`: set the Access cookie's **Same Site Attribute** to Lax during setup.
+- `SECURITY_TEST_PLAN.md` and `SECURITY_REPORT.md`: the two-account security test behind
+  v2.2.2, with its evidence and the final result (66 pass, 0 fail).
+
 ## [2.2.2] — 2026-11-27
 
 A security release, from a full test of the app with two test accounts. No other user's
