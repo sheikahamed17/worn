@@ -50,7 +50,7 @@ still, use `deploy:prod`.
 and secret; `.dev.vars.example` is the list of secrets it asks for (empty values; a commented
 line is not asked for). A new secret goes in both.
 
-Setting up a **new** instance (resources, secrets, Cloudflare Access, the icon bypass) is in
+Setting up a **new** instance (resources, secrets, Cloudflare Access, the public icon paths) is in
 `SELF-HOSTING.md`. Until `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ALLOWED_EMAILS` are set (or
 while either Access value is `pending`), `/api/me` answers 503 with code `setup` and the app
 shows the setup steps (`SetupSteps.tsx`); every other route stays closed. On a Worker that is
@@ -124,11 +124,10 @@ the top level, so the demo cannot reach production's database. It needs no secre
 ```
 Access guards every path, including the manifest and icons. The browser fetches the manifest
 with the session cookie (`useCredentials` in vite.config.ts), but Android builds the home-screen
-icon on Google's servers, which have no session. So let those paths through Access, once:
-Zero Trust → Access → Applications → Add an application → Self-hosted, domain
-`worn.sdsheikahamed.workers.dev`, paths `manifest.webmanifest` and `icons/*`
-→ a policy with Action **Bypass**, Include **Everyone**. A more specific path
-wins over the app that covers the whole Worker. Check with
+icon on Google's servers, which have no session. So the main Access application has two
+public path overrides, `/icons/*` and `/manifest.webmanifest` (Zero Trust → Access controls →
+Applications → Edit → Destinations → Manage public paths). Don't use a separate
+Bypass/Everyone application: Security Center flags it as critical. Check with
 `curl -I https://worn.sdsheikahamed.workers.dev/icons/icon-192.png` (200, not 302), then
 remove the app from the phone's home screen and add it again.
 

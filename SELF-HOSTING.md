@@ -85,10 +85,14 @@ entering a code every visit.
 Access also guards the app's manifest and icons, and phones fetch those without your sign-in,
 so an installed Worn would have no icon. Let just those paths through:
 
-Zero Trust → Access → Applications → **Add an application** → Self-hosted → two public
-hostnames, both `worn.<your-subdomain>.workers.dev`, with paths `icons/*` and
-`manifest.webmanifest` → a policy with Action **Bypass**, Include **Everyone**. The more
-specific paths win over the application that guards the whole Worker.
+Zero Trust → Access controls → Applications → your Worn application → **Edit** →
+**Destinations** → Public path overrides → **Manage public paths** → add `/icons/*` and
+`/manifest.webmanifest` → **Apply**, then **Save** the application.
+
+If you set Worn up earlier with a separate *Bypass / Everyone* application for these paths,
+add the overrides first, then delete that application and its policy. Cloudflare's Security
+Center reports it as a critical "Overprovisioned Access Policies" finding. Never delete the
+main application: Worn's sign-in depends on its AUD tag.
 
 Check: `https://worn.<your-subdomain>.workers.dev/icons/icon-192.png` opens in a private window,
 and the rest of the app still asks you to sign in. Then add Worn to your home screen.

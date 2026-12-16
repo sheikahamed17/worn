@@ -12,6 +12,9 @@ Each release is also published with notes on
 
 ### Docs
 - `SELF-HOSTING.md`: set the Access cookie's **Same Site Attribute** to Lax during setup.
+- `SELF-HOSTING.md`, `README.md` and `.claude/COMMANDS.md`: make the icons and manifest public
+  with path overrides on the main Access application, instead of a separate Bypass
+  application, which Cloudflare's Security Center flags as critical.
 - `SECURITY_TEST_PLAN.md` and `SECURITY_REPORT.md`: the two-account security test behind
   v2.2.2, with its evidence and the final result (66 pass, 0 fail).
 
