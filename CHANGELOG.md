@@ -10,6 +10,19 @@ Each release is also published with notes on
 
 ## [Unreleased]
 
+## [2.2.3] — 2026-12-16
+
+A maintenance release: dependency security updates and a safer Cloudflare Access setup. The
+app's features and data are unchanged; there are no migrations and no new settings. If you
+made the icons public with a separate *Bypass* application, see `SELF-HOSTING.md` → Give the
+installed app its icon for how to replace it.
+
+### Security
+- **Dependency advisories cleared** (`npm audit` is back to 0). `react-router` 7.18.7 is the
+  only updated package that ships in the app; its three advisories concern server rendering,
+  which Worn doesn't use. The rest are build tools, including `wrangler` 4.171,
+  `@cloudflare/vite-plugin` 1.72.2 and `cross-spawn` 7.1.2 (critical, Windows only).
+
 ### Docs
 - `SELF-HOSTING.md`: set the Access cookie's **Same Site Attribute** to Lax during setup.
 - `SELF-HOSTING.md`, `README.md` and `.claude/COMMANDS.md`: make the icons and manifest public
@@ -251,7 +264,8 @@ daily suggestion for the occasion and the weather, the purchase Advisor, and the
 and wash state. Fixed the daily suggestion that never appeared and wrong location, weather
 and dates. See the [v1.0.0 release](https://github.com/sheikahamed17/worn/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.2...HEAD
+[Unreleased]: https://github.com/sheikahamed17/worn/compare/v2.2.3...HEAD
+[2.2.3]: https://github.com/sheikahamed17/worn/compare/v2.2.2...v2.2.3
 [2.2.2]: https://github.com/sheikahamed17/worn/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/sheikahamed17/worn/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sheikahamed17/worn/compare/v2.1.1...v2.2.0
